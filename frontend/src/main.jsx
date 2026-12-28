@@ -435,7 +435,8 @@ function App() {
       </aside>
 
       {data && (
-        <aside className="glass-panel alerts-panel">
+        <aside className={`glass-panel alerts-panel ${isAiEstimate ? 'is-updating' : ''}`}>
+          {isAiEstimate && <div className="updating-label">Updating with SWMM</div>}
           <h2>Clean these drains first (SWMM)</h2>
 
           {cleanDrain && (
