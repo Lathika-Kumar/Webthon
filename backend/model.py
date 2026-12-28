@@ -1,5 +1,6 @@
 """Builds a SWMM input file from saved Hindmata road/elevation data, runs it and explains the result."""
 import json
+import re
 import tempfile
 import threading
 from functools import lru_cache
@@ -9,6 +10,7 @@ import config as c
 
 LOCK = threading.Lock()  # SWMM allows one simulation at a time per process
 DATA_FILE = Path(__file__).parent / "data" / "area.geojson"
+SWMM_TMP_DIR = Path(tempfile.gettempdir()) / "floodtwin_swmm"
 
 
 @lru_cache(maxsize=1)
@@ -22,7 +24,11 @@ def load_area():
         p = feat["properties"]
         if p["feature_type"] == "junction":
             lon, lat = feat["geometry"]["coordinates"]
-            nodes[p["id"]] = {"ground": float(p["ground_m"]), "pos": [lat, lon]}
+            nodes[p["id"]] = {
+                "ground": float(p["ground_m"]),
+                "dist": float(p.get("dist_outfall_m", 0.0)),
+                "pos": [lat, lon],
+            }
         elif p["feature_type"] == "road":
             pipes[p["id"]] = {
                 "u": p["u"],
@@ -33,19 +39,17 @@ def load_area():
                 "diam": c.MAIN_DIAMETER_M if p.get("is_main") else c.PIPE_DIAMETER_M,
                 "coords": feat["geometry"]["coordinates"],  # [[lon, lat], ...]
             }
-    outfall = meta["outfall_node"]
-    # Pick up to SILTED_COUNT main/central named roads as assumed silted drains
-    candidates = sorted(
-        pipes.items(),
-        key=lambda kv: (not kv[1]["diam"] == c.MAIN_DIAMETER_M, kv[1]["name"] == "Unnamed Road", kv[0]),
-    )
-    silted = [pid for pid, _ in candidates[: c.SILTED_COUNT]]
-    return meta, nodes, pipes, outfall, silted
+    # Ensure every pipe is oriented downhill (higher ground/dist -> lower ground/dist)
+    for pid, p in pipes.items():
+        u, v = p["u"], p["v"]
+        if (nodes[u]["ground"], nodes[u]["dist"]) < (nodes[v]["ground"], nodes[v]["dist"]):
+            p["u"], p["v"] = v, u
+            p["coords"] = list(reversed(p["coords"]))
+    return meta, nodes, pipes, meta["outfall_node"]
 
 
 def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
-    _, nodes, pipes, outfall, _ = load_area()
-    low = min(n["ground"] for n in nodes.values()) - c.DRAIN_DEPTH_M
+    _, nodes, pipes, outfall = load_area()
     tide_msl = tide_cd + c.CD_TO_MSL_OFFSET_M
     end = c.STORM_HOURS + 1
 
@@ -58,10 +62,10 @@ def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
         "START_TIME 00:00:00",
         "END_DATE 01/01/2026",
         f"END_TIME {end:02d}:00:00",
-        "REPORT_STEP 00:05:00",
+        "REPORT_STEP 00:15:00",
         "WET_STEP 00:01:00",
         "DRY_STEP 00:05:00",
-        "ROUTING_STEP 10",
+        "ROUTING_STEP 15",
         "ALLOW_PONDING NO",
         "[RAINGAGES]",
         "G INTENSITY 0:05 1.0 TIMESERIES T",
@@ -79,13 +83,16 @@ def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
     ]
     L += [
         "[OUTFALLS]",
-        f"SEA {low - 0.3:.2f} FIXED {tide_msl:.2f} NO",
+        f"SEA {c.SEA_OUTFALL_INVERT_M:.2f} FIXED {tide_msl:.2f} NO",
         "[CONDUITS]",
     ]
-    L += [
-        f"{pid} {p['u']} {p['v']} {p['length_m']:.1f} 0.013 0 0"
-        for pid, p in pipes.items()
-    ]
+    for pid, p in pipes.items():
+        u, v = p["u"], p["v"]
+        inv_u = nodes[u]["ground"] - c.DRAIN_DEPTH_M
+        inv_v = nodes[v]["ground"] - c.DRAIN_DEPTH_M
+        # Keep conduit slope non-negative even if raw DEM has local bumps
+        inlet_off = max(0.0, round(inv_v - inv_u, 2))
+        L.append(f"{pid} {u} {v} {p['length_m']:.1f} 0.013 {inlet_off:.2f} 0")
     L += [f"OUT {outfall} SEA {c.OUTFALL_LENGTH_M:.1f} 0.013 0 0", "[XSECTIONS]"]
     for pid, p in pipes.items():
         d_eff = p["diam"] * (1 - 0.8 * blocks.get(pid, 0) / 100)
@@ -94,33 +101,46 @@ def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
     return "\n".join(L) + "\n"
 
 
-@lru_cache(maxsize=512)
-def _run(rain: int, tide_cd: float, blocks: tuple[tuple[str, int], ...]) -> dict[str, float]:
-    with LOCK, tempfile.TemporaryDirectory() as d:
-        f = Path(d) / "m.inp"
+def _parse_continuity(rpt_text: str) -> dict[str, float]:
+    errs = re.findall(r"Continuity Error \(%\)\s+\.+\s+(-?\d+\.\d+)", rpt_text)
+    return {
+        "runoff_pct": float(errs[0]) if len(errs) >= 1 else 0.0,
+        "routing_pct": float(errs[1]) if len(errs) >= 2 else 0.0,
+    }
+
+
+@lru_cache(maxsize=1024)
+def _run(rain: int, tide_cd: float, blocks: tuple[tuple[str, int], ...]) -> tuple[dict[str, float], dict[str, float]]:
+    with LOCK:
+        SWMM_TMP_DIR.mkdir(parents=True, exist_ok=True)
+        f = SWMM_TMP_DIR / "m.inp"
         f.write_text(inp_text(rain, tide_cd, dict(blocks)), encoding="utf-8")
         with Simulation(str(f)) as sim:
             for _ in sim:
                 pass
-            return {
+            flood = {
                 n.nodeid: n.statistics["flooding_volume"]
                 for n in Nodes(sim)
                 if n.nodeid != "SEA"
             }
+        rpt = (SWMM_TMP_DIR / "m.rpt").read_text(encoding="utf-8", errors="ignore")
+        return flood, _parse_continuity(rpt)
 
 
 def run(rain: int, tide_cd: float, blocks: dict[str, int]) -> dict[str, float]:
-    return dict(_run(rain, tide_cd, tuple(sorted(blocks.items()))))
+    flood, _ = _run(rain, tide_cd, tuple(sorted(blocks.items())))
+    return dict(flood)
 
 
 def severity(m3: float) -> str:
     return "Severe" if m3 > 500 else "High" if m3 > 150 else "Moderate" if m3 > 20 else "Low"
 
 
+@lru_cache(maxsize=256)
 def simulate(rain: int, tide: float, blockage: int) -> dict:
-    meta, _, pipes, _, silted = load_area()
-    blocks = {p: blockage for p in silted}
-    flood = run(rain, tide, blocks)
+    meta, _, pipes, _ = load_area()
+    blocks = {pid: blockage for pid in pipes} if blockage > 0 else {}
+    flood, continuity = _run(rain, tide, tuple(sorted(blocks.items())))
     total = sum(flood.values())
 
     without = {
@@ -152,22 +172,25 @@ def simulate(rain: int, tide: float, blockage: int) -> dict:
         })
 
     priority = []
-    for pid in silted:
-        if blockage:
-            saved = total - sum(
-                run(rain, tide, {k: val for k, val in blocks.items() if k != pid}).values()
-            )
-            priority.append({
+    worsened = []
+    if blockage > 0:
+        all_effects = []
+        for pid in pipes:
+            cleaned = {k: val for k, val in blocks.items() if k != pid}
+            saved = total - sum(run(rain, tide, cleaned).values())
+            all_effects.append({
                 "drain": pid,
                 "name": pipes[pid]["name"],
                 "saved": round(saved),
             })
-    priority.sort(key=lambda x: -x["saved"])
+        priority = sorted([x for x in all_effects if x["saved"] > 0], key=lambda x: -x["saved"])[:5]
+        worsened = sorted([x for x in all_effects if x["saved"] < 0], key=lambda x: x["saved"])[:5]
 
     return {
         "total": round(total),
         "roads": roads,
         "priority": priority,
+        "worsened": worsened,
         "meta": {
             "area_name": meta["area_name"],
             "center": meta["center"],
@@ -176,5 +199,6 @@ def simulate(rain: int, tide: float, blockage: int) -> dict:
             "tide_datum": meta["tide_datum"],
             "tide_msl_m": round(tide + c.CD_TO_MSL_OFFSET_M, 2),
             "cd_to_msl_offset_m": c.CD_TO_MSL_OFFSET_M,
+            "continuity_error": continuity,
         },
     }

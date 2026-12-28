@@ -1,3 +1,4 @@
+import pytest
 import model
 
 
@@ -9,20 +10,36 @@ def test_no_rain_no_flood():
     assert total(0, 0, 0) == 0
 
 
-def test_more_rain_more_flood():
-    assert total(60, 2, 50) <= total(90, 2, 50) <= total(120, 2, 50)
-    assert total(120, 2, 50) > 0
+@pytest.mark.parametrize("rain_low,rain_high", [(0, 30), (30, 60), (60, 90), (90, 120), (120, 150)])
+def test_rainfall_increases_flooding(rain_low, rain_high):
+    assert total(rain_low, 2.0, 50) <= total(rain_high, 2.0, 50)
 
 
-def test_tide_and_blockage_never_help():
-    assert total(100, 0, 50) <= total(100, 5, 50) * 1.02
-    assert total(100, 2, 0) <= total(100, 2, 90) * 1.02
+@pytest.mark.parametrize("tide", [0.0, 2.0, 3.0, 4.0, 5.0])
+def test_high_tide_never_reduces_extreme_flooding(tide):
+    assert total(120, 0.0, 60) <= total(120, tide, 60) * 1.02
 
 
-def test_real_roads_and_metadata_loaded():
+@pytest.mark.parametrize("blockage", [0, 20, 60, 100])
+def test_blockage_sweep_at_extreme_rain(blockage):
+    res = model.simulate(150, 2.0, blockage)
+    assert res["total"] > 0
+    assert abs(res["meta"]["continuity_error"]["runoff_pct"]) < 5.0
+    assert abs(res["meta"]["continuity_error"]["routing_pct"]) < 5.0
+
+
+def test_all_drains_flow_downhill():
+    _, nodes, pipes, _ = model.load_area()
+    for pid, p in pipes.items():
+        assert nodes[p["u"]]["ground"] >= nodes[p["v"]]["ground"], f"Pipe {pid} is uphill"
+
+
+def test_real_roads_priority_and_metadata():
     res = model.simulate(90, 2.0, 60)
     assert len(res["roads"]) > 20
     assert any(r["name"] != "Unnamed Road" for r in res["roads"])
-    assert "meta" in res
     assert res["meta"]["area_name"] == "Hindmata, Dadar East, Mumbai"
     assert res["meta"]["tide_msl_m"] == round(2.0 + model.c.CD_TO_MSL_OFFSET_M, 2)
+    assert len(res["priority"]) > 0
+    saved_vals = [p["saved"] for p in res["priority"]]
+    assert saved_vals == sorted(saved_vals, reverse=True)

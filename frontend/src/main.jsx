@@ -206,9 +206,15 @@ function App() {
             : 'COPERNICUS GLO-30 DEM & assumed drains'}
         </p>
 
+        {data?.meta?.elevation_source === 'assumed_slope' && (
+          <div className="warn-note">
+            ⚠ Assumed terrain slope in use (Google Earth Engine GLO30 not signed in).
+          </div>
+        )}
+
         {data?.meta && (
           <div className="datum-note">
-            Datum: Tide {s.tide} m CD = <b>{data.meta.tide_msl_m} m MSL</b> (CD is 2.51 m below MSL)
+            Datum: Tide {s.tide} m CD = <b>{data.meta.tide_msl_m} m MSL</b> (CD is 2.50 m below MSL, Apollo Bandar)
           </div>
         )}
 
@@ -229,7 +235,12 @@ function App() {
         {error && <p className="error">{error}</p>}
         {data && (
           <div className="metric">
-            Water on streets: <b>{data.total.toLocaleString()} m³</b>
+            <div>Water on streets: <b>{data.total.toLocaleString()} m³</b></div>
+            {data.meta?.continuity_error && (
+              <div className="note" style={{ marginTop: 6, marginBottom: 0 }}>
+                SWMM continuity error: Runoff {data.meta.continuity_error.runoff_pct}%, Routing {data.meta.continuity_error.routing_pct}%
+              </div>
+            )}
           </div>
         )}
       </aside>
@@ -241,13 +252,20 @@ function App() {
             <ol>
               {data.priority.map((p) => (
                 <li key={p.drain}>
-                  <b>{p.name}</b> ({p.drain}):{' '}
-                  {p.saved > 0 ? `${p.saved} m³ less flooding` : 'no measurable gain'}
+                  <b>{p.name}</b> ({p.drain}): {p.saved.toLocaleString()} m³ less flooding
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="note">No blockage in this scenario.</p>
+            <p className="note">No single drain cleaning reduces total flooding in this scenario.</p>
+          )}
+
+          {data.worsened?.length > 0 && (
+            <p className="warn-note" style={{ marginTop: 8 }}>
+              Upstream-hold effect: Cleaning{' '}
+              <b>{data.worsened[0].name}</b> ({data.worsened[0].drain}) would increase downstream flooding by{' '}
+              <b>{Math.abs(data.worsened[0].saved).toLocaleString()} m³</b> (water currently held upstream).
+            </p>
           )}
 
           <h2>Alerts ({alerts.length})</h2>

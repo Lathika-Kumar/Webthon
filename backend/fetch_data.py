@@ -1,8 +1,9 @@
 """One-time script to fetch Hindmata (Dadar East, Mumbai) road network via OSMnx
 and ground elevation via Google Earth Engine (COPERNICUS/DEM/GLO30).
-Falls back to a clearly labelled assumed slope if Earth Engine is not signed in.
+Falls back to a clearly labelled assumed downhill slope if Earth Engine is not signed in.
 Saves output to backend/data/area.geojson so the app runs offline.
 """
+import heapq
 import json
 from pathlib import Path
 import networkx as nx
@@ -26,23 +27,31 @@ def fetch_gee_elevations(points: list[tuple[float, float]]) -> tuple[list[float]
         sampled = dem.sampleRegions(collection=fc, scale=30, geometries=False).getInfo()
         by_idx = {f["properties"]["idx"]: f["properties"]["DEM"] for f in sampled["features"]}
         if len(by_idx) == len(points):
-            return [round(float(by_idx[i]), 2) for i in range(len(points))], "COPERNICUS/DEM/GLO30"
+            elevs = [round(float(by_idx[i]), 2) for i in range(len(points))]
+            print(f"GLO30 elevations: min={min(elevs)} m, max={max(elevs)} m (note: includes building heights in dense areas)")
+            return elevs, "COPERNICUS/DEM/GLO30"
     except Exception as exc:
-        print(f"[Earth Engine unavailable: {type(exc).__name__}] Using ASSUMED slope from config.py.")
+        print(f"[Earth Engine unavailable: {type(exc).__name__}] Using ASSUMED downhill slope from config.py.")
     return None, "assumed_slope"
 
 
-def assumed_elevation(lat: float, lon: float, center_lat: float, center_lon: float) -> float:
-    """ASSUMED terrain model for Hindmata bowl when Earth Engine is not signed in.
-    Models a low-lying basin near the centre/south-east outfall (~3.5 m MSL) rising to ~5.8 m MSL.
-    """
-    d_lat = (lat - center_lat) * 111_000
-    d_lon = (lon - center_lon) * 105_000
-    # Bowl depression around Hindmata junction + gentle slope down toward SE outfall
-    dist_center = (d_lat ** 2 + d_lon ** 2) ** 0.5
-    bowl = min(1.8, (dist_center / 500.0) * 1.8)
-    slope = 0.4 * ((d_lat - d_lon) / 500.0)
-    return round(max(c.ASSUMED_MIN_GROUND_M, c.ASSUMED_BASE_GROUND_M + bowl + slope), 2)
+def dijkstra_from_outfall(nodes: dict, edges: list[tuple[str, str, float]], outfall: str) -> dict[str, float]:
+    """Compute shortest-path distance (m) from the outfall along the road network."""
+    adj = {n: [] for n in nodes}
+    for u, v, length_m in edges:
+        adj[u].append((v, length_m))
+        adj[v].append((u, length_m))
+    dist_m = {outfall: 0.0}
+    pq = [(0.0, outfall)]
+    while pq:
+        d, u = heapq.heappop(pq)
+        if d > dist_m.get(u, 1e18):
+            continue
+        for v, w in adj[u]:
+            if d + w < dist_m.get(v, 1e18):
+                dist_m[v] = d + w
+                heapq.heappush(pq, (d + w, v))
+    return dist_m
 
 
 def main():
@@ -50,18 +59,15 @@ def main():
     center_lat, center_lon = ox.geocode(c.AREA_QUERY)
     print(f"Geocoded '{c.AREA_QUERY}' -> ({center_lat:.6f}, {center_lon:.6f})")
 
-    # Download ~1 sq km drive network (500 m radius)
     G = ox.graph_from_point((center_lat, center_lon), dist=c.AREA_RADIUS_M, network_type="drive")
     G_proj = ox.project_graph(G)
     G_cons = ox.consolidate_intersections(G_proj, rebuild_graph=True, tolerance=25, dead_ends=False)
     G_ll = ox.project_graph(G_cons, to_crs="EPSG:4326")
     G_u = ox.convert.to_undirected(G_ll)
 
-    # Keep largest connected component
     largest_cc = max(nx.connected_components(G_u), key=len)
     G_u = G_u.subgraph(largest_cc).copy()
 
-    # Collapse parallel edges (keep shortest) and remove self-loops
     G_simple = nx.Graph()
     for nid, data in G_u.nodes(data=True):
         G_simple.add_node(nid, lat=float(data["y"]), lon=float(data["x"]))
@@ -94,43 +100,56 @@ def main():
             coords=coords,
         )
 
-    # Re-index nodes cleanly as N0, N1, ...
     node_list = list(G_simple.nodes())
     id_map = {old: f"N{i}" for i, old in enumerate(node_list)}
     pts = [(G_simple.nodes[n]["lat"], G_simple.nodes[n]["lon"]) for n in node_list]
 
+    nodes_dict = {id_map[old]: {"lat": pts[i][0], "lon": pts[i][1]} for i, old in enumerate(node_list)}
+    edge_tuples = [(id_map[u], id_map[v], edata["length_m"]) for u, v, edata in G_simple.edges(data=True)]
+
     elevs, elev_source = fetch_gee_elevations(pts)
-    if elevs is None:
-        elevs = [assumed_elevation(lat, lon, center_lat, center_lon) for lat, lon in pts]
+    if elevs is not None:
+        elev_map = {id_map[old]: elevs[i] for i, old in enumerate(node_list)}
+        outfall_id = min(elev_map, key=elev_map.get)
+        dist_m = dijkstra_from_outfall(nodes_dict, edge_tuples, outfall_id)
+    else:
+        # Pick SE-most junction near Hindmata as outfall, then slope all roads downhill toward it
+        outfall_id = min(nodes_dict, key=lambda nid: (nodes_dict[nid]["lat"] - center_lat) - (nodes_dict[nid]["lon"] - center_lon))
+        dist_m = dijkstra_from_outfall(nodes_dict, edge_tuples, outfall_id)
+        elev_map = {
+            nid: round(c.ASSUMED_BASE_GROUND_M + c.ASSUMED_SLOPE_M_PER_M * dist_m[nid], 2)
+            for nid in nodes_dict
+        }
 
     features = []
-    for i, old in enumerate(node_list):
-        nid = id_map[old]
-        lat, lon = pts[i]
+    for nid, nd in nodes_dict.items():
         features.append({
             "type": "Feature",
-            "geometry": {"type": "Point", "coordinates": [round(lon, 6), round(lat, 6)]},
+            "geometry": {"type": "Point", "coordinates": [round(nd["lon"], 6), round(nd["lat"], 6)]},
             "properties": {
                 "feature_type": "junction",
                 "id": nid,
-                "ground_m": elevs[i],
+                "ground_m": elev_map[nid],
+                "dist_outfall_m": round(dist_m[nid], 1),
             },
         })
 
-    # Identify outfall as lowest-elevation node
-    outfall_idx = min(range(len(node_list)), key=lambda i: elevs[i])
-    outfall_id = id_map[node_list[outfall_idx]]
-
-    for idx, (u, v, edata) in enumerate(G_simple.edges(data=True)):
+    for idx, (u_old, v_old, edata) in enumerate(G_simple.edges(data=True)):
+        u, v = id_map[u_old], id_map[v_old]
+        coords = list(edata["coords"])
+        # Orient pipe strictly downhill toward outfall
+        if (elev_map[u], dist_m[u]) < (elev_map[v], dist_m[v]):
+            u, v = v, u
+            coords.reverse()
         is_main = edata["highway"] in ("primary", "secondary", "trunk", "primary_link", "secondary_link")
         features.append({
             "type": "Feature",
-            "geometry": {"type": "LineString", "coordinates": edata["coords"]},
+            "geometry": {"type": "LineString", "coordinates": coords},
             "properties": {
                 "feature_type": "road",
                 "id": f"R{idx}",
-                "u": id_map[u],
-                "v": id_map[v],
+                "u": u,
+                "v": v,
                 "name": edata["name"],
                 "highway": edata["highway"],
                 "length_m": edata["length_m"],
