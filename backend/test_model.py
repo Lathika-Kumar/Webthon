@@ -83,3 +83,25 @@ def test_cleaning_plan_step_by_step_and_early_stop():
     empty = model.cleaning_plan(90, 2.0, 0)
     assert empty["steps"] == []
     assert empty["total_saved"] == 0
+
+
+@pytest.mark.parametrize("rain,tide,blockage", [
+    (150, 5.0, 100),
+    (150, 0.0, 0),
+    (90, 2.0, 80),
+    (10, 5.0, 100),
+])
+def test_continuity_errors_under_5_percent(rain, tide, blockage):
+    res = model.simulate(rain, tide, blockage)
+    err = res["meta"]["continuity_error"]
+    assert abs(err["runoff_pct"]) < 5.0
+    assert abs(err["routing_pct"]) < 5.0
+
+
+def test_compare_scenarios():
+    rows = model.compare_scenarios()
+    assert [r["label"] for r in rows] == ["Normal monsoon", "Cloudburst", "Blocked drains"]
+    for r in rows:
+        assert r["total"] >= 0
+        assert r["high_roads"] >= 0 and r["severe_roads"] >= 0
+        assert r["top_drain"] is not None

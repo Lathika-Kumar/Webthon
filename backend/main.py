@@ -25,3 +25,8 @@ def plan(rain: int = Query(60, ge=0, le=150),
          tide: float = Query(2.0, ge=0, le=5),
          blockage: int = Query(20, ge=0, le=100)):
     return model.cleaning_plan(rain, tide, blockage)
+
+
+@app.get("/api/compare")
+def compare():
+    return model.compare_scenarios()

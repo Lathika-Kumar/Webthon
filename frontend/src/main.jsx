@@ -216,6 +216,9 @@ function App() {
   const [data, setData] = useState(null)
   const [plan, setPlan] = useState(null)
   const [planLoading, setPlanLoading] = useState(false)
+  const [compareOpen, setCompareOpen] = useState(false)
+  const [compareData, setCompareData] = useState(null)
+  const [compareLoading, setCompareLoading] = useState(false)
   const [error, setError] = useState('')
   const mapContainerRef = useRef(null)
   const mapRef = useRef(null)
@@ -390,6 +393,27 @@ function App() {
       })
   }
 
+  const handleToggleCompare = () => {
+    const next = !compareOpen
+    setCompareOpen(next)
+    if (next && !compareData && !compareLoading) {
+      setCompareLoading(true)
+      fetch('/api/compare')
+        .then((r) => {
+          if (!r.ok) throw new Error()
+          return r.json()
+        })
+        .then((rows) => {
+          setCompareData(rows)
+          setCompareLoading(false)
+        })
+        .catch(() => {
+          setError('Could not load scenario comparison.')
+          setCompareLoading(false)
+        })
+    }
+  }
+
   const flyToRoad = (road) => {
     const map = mapRef.current
     if (!map) return
@@ -434,6 +458,13 @@ function App() {
               </button>
             )
           })}
+          <button
+            type="button"
+            className={`pill-btn ${compareOpen ? 'active' : ''}`}
+            onClick={handleToggleCompare}
+          >
+            Compare scenarios
+          </button>
         </div>
 
         {SLIDERS.map(([k, label, min, max, step]) => (
@@ -632,6 +663,43 @@ function App() {
           </span>
         ))}
       </div>
+
+      {compareOpen && (
+        <div className="glass-panel compare-modal">
+          <div className="plan-header">
+            <b>Compare scenarios (SWMM)</b>
+            <button type="button" className="pill-btn" onClick={() => setCompareOpen(false)}>
+              Close
+            </button>
+          </div>
+          {compareLoading && <div className="loading-pill">Running SWMM for all 3 scenarios…</div>}
+          {compareData && (
+            <div className="compare-grid">
+              {compareData.map((row) => (
+                <div key={row.label} className="compare-col">
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>{row.label}</div>
+                  <div className="note" style={{ margin: '0 0 6px' }}>
+                    Rain {row.rain} mm/h · Tide {row.tide} m · Block {row.blockage}%
+                  </div>
+                  <div>Total water: <b>{row.total.toLocaleString()} m³</b></div>
+                  <div>
+                    High: <b style={{ color: COLORS.High }}>{row.high_roads}</b> · Severe:{' '}
+                    <b style={{ color: COLORS.Severe }}>{row.severe_roads}</b>
+                  </div>
+                  <div style={{ marginTop: 4 }}>
+                    Top drain:{' '}
+                    {row.top_drain ? (
+                      <b>{row.top_drain.name} ({row.top_drain.drain}, -{row.top_drain.saved} m³)</b>
+                    ) : (
+                      'None'
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

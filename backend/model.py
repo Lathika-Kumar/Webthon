@@ -331,3 +331,30 @@ def cleaning_plan(rain: int, tide: float, blockage: int, max_drains: int = 3) ->
         "steps": steps,
         "roads": roads,
     }
+
+
+@lru_cache(maxsize=1)
+def compare_scenarios() -> list[dict]:
+    """Compare the 3 preset scenarios side by side using SWMM only."""
+    presets = [
+        ("Normal monsoon", 60, 2.0, 20),
+        ("Cloudburst", 120, 2.0, 20),
+        ("Blocked drains", 90, 2.0, 80),
+    ]
+    out = []
+    for label, rain, tide, blockage in presets:
+        res = simulate(rain, tide, blockage)
+        high = sum(1 for r in res["roads"] if r["severity"] == "High")
+        severe = sum(1 for r in res["roads"] if r["severity"] == "Severe")
+        top = res["priority"][0] if res["priority"] else None
+        out.append({
+            "label": label,
+            "rain": rain,
+            "tide": tide,
+            "blockage": blockage,
+            "total": res["total"],
+            "high_roads": high,
+            "severe_roads": severe,
+            "top_drain": top,
+        })
+    return out
