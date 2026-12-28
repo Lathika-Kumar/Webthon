@@ -38,8 +38,17 @@ def test_real_roads_priority_and_metadata():
     res = model.simulate(90, 2.0, 60)
     assert len(res["roads"]) > 20
     assert any(r["name"] != "Unnamed Road" for r in res["roads"])
+    assert all(r["name"] != "Unnamed Road" for r in res["roads"])
     assert res["meta"]["area_name"] == "Hindmata, Dadar East, Mumbai"
     assert res["meta"]["tide_msl_m"] == round(2.0 + model.c.CD_TO_MSL_OFFSET_M, 2)
     assert len(res["priority"]) > 0
     saved_vals = [p["saved"] for p in res["priority"]]
     assert saved_vals == sorted(saved_vals, reverse=True)
+
+
+def test_clean_single_drain_reduces_total():
+    before = model.simulate(90, 2.0, 80)
+    top_drain = before["priority"][0]["drain"]
+    after = model.simulate(90, 2.0, 80, clean=top_drain)
+    assert after["cleaned"] == top_drain
+    assert after["total"] < before["total"]

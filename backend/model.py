@@ -45,6 +45,18 @@ def load_area():
         if (nodes[u]["ground"], nodes[u]["dist"]) < (nodes[v]["ground"], nodes[v]["dist"]):
             p["u"], p["v"] = v, u
             p["coords"] = list(reversed(p["coords"]))
+    # Label unnamed roads as "Lane near <closest named road>"
+    named = [
+        (p["name"], p["coords"][len(p["coords"]) // 2])
+        for p in pipes.values()
+        if p["name"] != "Unnamed Road"
+    ]
+    if named:
+        for p in pipes.values():
+            if p["name"] == "Unnamed Road":
+                mx, my = p["coords"][len(p["coords"]) // 2]
+                closest_name = min(named, key=lambda item: (item[1][0] - mx) ** 2 + (item[1][1] - my) ** 2)[0]
+                p["name"] = f"Lane near {closest_name}"
     return meta, nodes, pipes, meta["outfall_node"]
 
 
@@ -137,9 +149,10 @@ def severity(m3: float) -> str:
 
 
 @lru_cache(maxsize=256)
-def simulate(rain: int, tide: float, blockage: int) -> dict:
+def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) -> dict:
     meta, _, pipes, _ = load_area()
-    blocks = {pid: blockage for pid in pipes} if blockage > 0 else {}
+    clean_id = clean if clean in pipes else None
+    blocks = {pid: blockage for pid in pipes if pid != clean_id} if blockage > 0 else {}
     flood, continuity = _run(rain, tide, tuple(sorted(blocks.items())))
     total = sum(flood.values())
 
@@ -176,6 +189,8 @@ def simulate(rain: int, tide: float, blockage: int) -> dict:
     if blockage > 0:
         all_effects = []
         for pid in pipes:
+            if pid == clean_id:
+                continue
             cleaned = {k: val for k, val in blocks.items() if k != pid}
             saved = total - sum(run(rain, tide, cleaned).values())
             all_effects.append({
@@ -188,6 +203,7 @@ def simulate(rain: int, tide: float, blockage: int) -> dict:
 
     return {
         "total": round(total),
+        "cleaned": clean_id,
         "roads": roads,
         "priority": priority,
         "worsened": worsened,
