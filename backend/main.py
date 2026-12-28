@@ -1,0 +1,12 @@
+from fastapi import FastAPI, Query
+from fastapi.middleware.cors import CORSMiddleware
+import model
+
+app = FastAPI(title="FloodTwin AI")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["GET"])
+
+@app.get("/api/simulate")
+def simulate(rain: int = Query(90, ge=0, le=150),
+             tide: float = Query(2.0, ge=0, le=5),
+             blockage: int = Query(60, ge=0, le=100)):
+    return model.simulate(rain, tide, blockage)
