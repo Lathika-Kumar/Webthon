@@ -182,6 +182,11 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
             "volume": round(vol),
             "severity": severity(vol),
             "cause": cause if vol > 20 else None,
+            "what_if": {
+                "clear_drains_drop": round(drop["Blocked drains"]),
+                "zero_tide_drop": round(drop["High tide"]),
+                "rain_25_drop": round(drop["Heavy rainfall"]),
+            },
         })
 
     priority = []
@@ -201,8 +206,11 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
         priority = sorted([x for x in all_effects if x["saved"] > 0], key=lambda x: -x["saved"])[:5]
         worsened = sorted([x for x in all_effects if x["saved"] < 0], key=lambda x: x["saved"])[:5]
 
+    avoided_clear_drains = round(total - sum(without["Blocked drains"].values()))
+
     return {
         "total": round(total),
+        "avoided_clear_drains": avoided_clear_drains,
         "cleaned": clean_id,
         "roads": roads,
         "priority": priority,

@@ -48,6 +48,9 @@ def test_real_roads_priority_and_metadata():
 
 def test_clean_single_drain_reduces_total():
     before = model.simulate(90, 2.0, 80)
+    assert before["avoided_clear_drains"] > 0
+    for r in before["roads"]:
+        assert set(r["what_if"].keys()) == {"clear_drains_drop", "zero_tide_drop", "rain_25_drop"}
     top_drain = before["priority"][0]["drain"]
     after = model.simulate(90, 2.0, 80, clean=top_drain)
     assert after["cleaned"] == top_drain

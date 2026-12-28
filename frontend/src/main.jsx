@@ -26,6 +26,12 @@ const SCENARIOS = [
 ]
 
 const HINDMATA_CENTER = [72.84187, 19.009285] // [lon, lat]
+const ONLINE_STYLE = 'https://tiles.openfreemap.org/styles/dark'
+const FALLBACK_STYLE = {
+  version: 8,
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b0e12' } }],
+}
 
 function toGeoJson(roads) {
   return {
@@ -38,7 +44,9 @@ function toGeoJson(roads) {
         name: r.name,
         severity: r.severity,
         volume: r.volume,
-        cause: r.cause || 'Normal drainage',
+        clearDrainsDrop: r.what_if?.clear_drains_drop ?? 0,
+        zeroTideDrop: r.what_if?.zero_tide_drop ?? 0,
+        rain25Drop: r.what_if?.rain_25_drop ?? 0,
         centerLon: r.center[0],
         centerLat: r.center[1],
       },
@@ -49,12 +57,20 @@ function toGeoJson(roads) {
 function showRoadPopup(map, popupRef, lngLat, props) {
   if (popupRef.current) popupRef.current.remove()
   const color = COLORS[props.severity] || '#edf2f7'
+  const clearDrop = props.clearDrainsDrop ?? props.what_if?.clear_drains_drop ?? 0
+  const tideDrop = props.zeroTideDrop ?? props.what_if?.zero_tide_drop ?? 0
+  const rainDrop = props.rain25Drop ?? props.what_if?.rain_25_drop ?? 0
   const html = `
-    <div style="min-width:180px">
+    <div style="min-width:210px">
       <div style="font-weight:700;margin-bottom:4px">${props.name}</div>
       <div>Severity: <b style="color:${color}">${props.severity}</b></div>
-      <div>Water volume: <b>${Number(props.volume).toLocaleString()} m³</b></div>
-      <div>Likely cause: <b>${props.cause}</b></div>
+      <div style="margin-bottom:6px">Water volume: <b>${Number(props.volume).toLocaleString()} m³</b></div>
+      <div style="font-size:11.5px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.12);padding-top:5px">
+        <div style="font-weight:600;color:#cbd5e1;margin-bottom:2px">Separate what-if tests (water avoided):</div>
+        <div>• If drains are clear: <b>${Number(clearDrop).toLocaleString()} m³</b></div>
+        <div>• If tide is 0 m CD: <b>${Number(tideDrop).toLocaleString()} m³</b></div>
+        <div>• If rain is 25 mm/h: <b>${Number(rainDrop).toLocaleString()} m³</b></div>
+      </div>
     </div>
   `
   popupRef.current = new maplibregl.Popup({ closeOnClick: true })
@@ -85,10 +101,105 @@ function groupAlertsByStreet(roads) {
   )
 }
 
+function addFloodLayers(map, latestDataRef, cleanIdRef, popupRef) {
+  if (map.getSource('openmaptiles') && !map.getLayer('3d-buildings')) {
+    map.addLayer({
+      id: '3d-buildings',
+      source: 'openmaptiles',
+      'source-layer': 'building',
+      type: 'fill-extrusion',
+      minzoom: 14,
+      paint: {
+        'fill-extrusion-color': '#1e2530',
+        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
+        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+        'fill-extrusion-opacity': 0.8,
+      },
+    })
+  }
+
+  if (!map.getSource('flood-roads')) {
+    map.addSource('flood-roads', {
+      type: 'geojson',
+      data: toGeoJson(latestDataRef.current?.roads),
+    })
+  }
+
+  const colorExpr = [
+    'match',
+    ['get', 'severity'],
+    'Severe', COLORS.Severe,
+    'High', COLORS.High,
+    'Moderate', COLORS.Moderate,
+    COLORS.Low,
+  ]
+
+  if (!map.getLayer('flood-roads-glow')) {
+    map.addLayer({
+      id: 'flood-roads-glow',
+      type: 'line',
+      source: 'flood-roads',
+      filter: ['in', ['get', 'severity'], ['literal', ['High', 'Severe']]],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': colorExpr,
+        'line-color-transition': { duration: 650, delay: 0 },
+        'line-width': 15,
+        'line-blur': 8,
+        'line-opacity': 0.75,
+      },
+    })
+  }
+
+  if (!map.getLayer('flood-roads-line')) {
+    map.addLayer({
+      id: 'flood-roads-line',
+      type: 'line',
+      source: 'flood-roads',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': colorExpr,
+        'line-color-transition': { duration: 650, delay: 0 },
+        'line-width': 5.5,
+        'line-opacity': 0.95,
+      },
+    })
+  }
+
+  if (!map.getLayer('flood-roads-cleaned')) {
+    map.addLayer({
+      id: 'flood-roads-cleaned',
+      type: 'line',
+      source: 'flood-roads',
+      filter: ['==', ['get', 'id'], cleanIdRef.current || ''],
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#38bdf8',
+        'line-width': 10,
+        'line-opacity': 0.95,
+      },
+    })
+  }
+
+  if (!map.__floodHandlersBound) {
+    map.__floodHandlersBound = true
+    const onRoadClick = (e) => {
+      if (!e.features?.length) return
+      showRoadPopup(map, popupRef, e.lngLat, e.features[0].properties)
+    }
+    map.on('click', 'flood-roads-line', onRoadClick)
+    map.on('click', 'flood-roads-glow', onRoadClick)
+    map.on('mouseenter', 'flood-roads-line', () => { map.getCanvas().style.cursor = 'pointer' })
+    map.on('mouseleave', 'flood-roads-line', () => { map.getCanvas().style.cursor = '' })
+  }
+}
+
 function App() {
   const [s, setS] = useState({ rain: 60, tide: 2, blockage: 20 })
   const [cleanDrain, setCleanDrain] = useState(null) // { id, name, beforeTotal }
   const [showAllAlerts, setShowAllAlerts] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [mapFallback, setMapFallback] = useState(false)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const mapContainerRef = useRef(null)
@@ -111,9 +222,12 @@ function App() {
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return
+    let styleLoaded = false
+    let fallbackUsed = false
+
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: 'https://tiles.openfreemap.org/styles/dark',
+      style: ONLINE_STYLE,
       center: HINDMATA_CENTER,
       zoom: 16,
       pitch: 52,
@@ -122,90 +236,30 @@ function App() {
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
 
-    map.on('load', () => {
-      if (map.getSource('openmaptiles') && !map.getLayer('3d-buildings')) {
-        map.addLayer({
-          id: '3d-buildings',
-          source: 'openmaptiles',
-          'source-layer': 'building',
-          type: 'fill-extrusion',
-          minzoom: 14,
-          paint: {
-            'fill-extrusion-color': '#1e2530',
-            'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
-            'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-            'fill-extrusion-opacity': 0.8,
-          },
-        })
+    const activateFallback = () => {
+      if (fallbackUsed || styleLoaded) return
+      fallbackUsed = true
+      setMapFallback(true)
+      map.setStyle(FALLBACK_STYLE)
+    }
+
+    const timeoutId = setTimeout(activateFallback, 5000)
+
+    map.on('style.load', () => {
+      if (!fallbackUsed) {
+        styleLoaded = true
+        clearTimeout(timeoutId)
       }
+      addFloodLayers(map, latestDataRef, cleanIdRef, popupRef)
+    })
 
-      map.addSource('flood-roads', {
-        type: 'geojson',
-        data: toGeoJson(latestDataRef.current?.roads),
-      })
-
-      const colorExpr = [
-        'match',
-        ['get', 'severity'],
-        'Severe', COLORS.Severe,
-        'High', COLORS.High,
-        'Moderate', COLORS.Moderate,
-        COLORS.Low,
-      ]
-
-      map.addLayer({
-        id: 'flood-roads-glow',
-        type: 'line',
-        source: 'flood-roads',
-        filter: ['in', ['get', 'severity'], ['literal', ['High', 'Severe']]],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': colorExpr,
-          'line-color-transition': { duration: 650, delay: 0 },
-          'line-width': 15,
-          'line-blur': 8,
-          'line-opacity': 0.75,
-        },
-      })
-
-      map.addLayer({
-        id: 'flood-roads-line',
-        type: 'line',
-        source: 'flood-roads',
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': colorExpr,
-          'line-color-transition': { duration: 650, delay: 0 },
-          'line-width': 5.5,
-          'line-opacity': 0.95,
-        },
-      })
-
-      map.addLayer({
-        id: 'flood-roads-cleaned',
-        type: 'line',
-        source: 'flood-roads',
-        filter: ['==', ['get', 'id'], cleanIdRef.current || ''],
-        layout: { 'line-cap': 'round', 'line-join': 'round' },
-        paint: {
-          'line-color': '#38bdf8',
-          'line-width': 10,
-          'line-opacity': 0.95,
-        },
-      })
-
-      const onRoadClick = (e) => {
-        if (!e.features?.length) return
-        showRoadPopup(map, popupRef, e.lngLat, e.features[0].properties)
-      }
-      map.on('click', 'flood-roads-line', onRoadClick)
-      map.on('click', 'flood-roads-glow', onRoadClick)
-      map.on('mouseenter', 'flood-roads-line', () => { map.getCanvas().style.cursor = 'pointer' })
-      map.on('mouseleave', 'flood-roads-line', () => { map.getCanvas().style.cursor = '' })
+    map.on('error', () => {
+      if (!styleLoaded) activateFallback()
     })
 
     mapRef.current = map
     return () => {
+      clearTimeout(timeoutId)
       map.remove()
       mapRef.current = null
     }
@@ -213,6 +267,7 @@ function App() {
 
   useEffect(() => {
     const ctl = new AbortController()
+    setLoading(true)
     const t = setTimeout(() => {
       const params = new URLSearchParams(s)
       if (cleanDrain?.id) params.set('clean', cleanDrain.id)
@@ -224,8 +279,14 @@ function App() {
         .then((d) => {
           setData(d)
           setError('')
+          setLoading(false)
         })
-        .catch((e) => e.name !== 'AbortError' && setError('Cannot reach the backend. Is it running on port 8000?'))
+        .catch((e) => {
+          if (e.name !== 'AbortError') {
+            setError('Cannot reach the backend. Is it running on port 8000?')
+            setLoading(false)
+          }
+        })
     }, 250)
     return () => {
       clearTimeout(t)
@@ -240,7 +301,7 @@ function App() {
   }
 
   const handleCleanDrain = (p) => {
-    if (!data) return
+    if (!data || loading) return
     const beforeTotal = cleanDrain ? cleanDrain.beforeTotal : data.total
     setCleanDrain({ id: p.drain, name: p.name, beforeTotal })
     const road = data.roads.find((r) => r.id === p.drain)
@@ -253,14 +314,12 @@ function App() {
     const map = mapRef.current
     if (!map) return
     map.flyTo({ center: road.center, zoom: 17.5, pitch: 58, duration: 900 })
-    showRoadPopup(map, popupRef, road.center, {
-      ...road,
-      cause: road.cause || 'Normal drainage',
-    })
+    showRoadPopup(map, popupRef, road.center, road)
   }
 
   const groupedAlerts = data ? groupAlertsByStreet(data.roads) : []
   const visibleAlerts = showAllAlerts ? groupedAlerts : groupedAlerts.slice(0, 5)
+  const cleanResultReady = cleanDrain && !loading && data && data.cleaned === cleanDrain.id
 
   return (
     <div className="app">
@@ -274,6 +333,12 @@ function App() {
           ⚠ Assumed terrain slope &amp; assumed storm drains in use
           {data?.meta?.elevation_source === 'assumed_slope' ? ' (Earth Engine GLO30 not signed in).' : '.'}
         </div>
+
+        {mapFallback && (
+          <div className="warn-note">
+            Offline map fallback active (basemap style unavailable).
+          </div>
+        )}
 
         <div className="scenario-row">
           {SCENARIOS.map((sc) => {
@@ -305,10 +370,17 @@ function App() {
           </label>
         ))}
 
+        {loading && <div className="loading-pill">Running SWMM simulation…</div>}
         {error && <p className="error">{error}</p>}
+
         {data && (
           <div className="metric">
             <div>Water on streets: <b>{data.total.toLocaleString()} m³</b></div>
+            {data.avoided_clear_drains > 0 && (
+              <div className="lead-avoided">
+                With clear drains: <b>{data.avoided_clear_drains.toLocaleString()} m³</b> of this flooding is avoided.
+              </div>
+            )}
           </div>
         )}
 
@@ -336,12 +408,16 @@ function App() {
             <div className="before-after">
               <div>
                 <div>Cleaned: <b>{cleanDrain.name}</b> ({cleanDrain.id})</div>
-                <div>
-                  Before: <b>{cleanDrain.beforeTotal.toLocaleString()} m³</b> → After: <b>{data.total.toLocaleString()} m³</b>{' '}
-                  ({cleanDrain.beforeTotal - data.total >= 0
-                    ? `-${(cleanDrain.beforeTotal - data.total).toLocaleString()} m³`
-                    : `+${(data.total - cleanDrain.beforeTotal).toLocaleString()} m³`})
-                </div>
+                {cleanResultReady ? (
+                  <div>
+                    Before: <b>{cleanDrain.beforeTotal.toLocaleString()} m³</b> → After: <b>{data.total.toLocaleString()} m³</b>{' '}
+                    ({cleanDrain.beforeTotal - data.total >= 0
+                      ? `-${(cleanDrain.beforeTotal - data.total).toLocaleString()} m³`
+                      : `+${(data.total - cleanDrain.beforeTotal).toLocaleString()} m³`})
+                  </div>
+                ) : (
+                  <div className="note" style={{ margin: '2px 0 0' }}>Running SWMM for cleaned drain…</div>
+                )}
               </div>
               <button type="button" className="pill-btn" onClick={() => setCleanDrain(null)}>
                 Undo
@@ -356,7 +432,12 @@ function App() {
                   <div>
                     <b>{p.name}</b> ({p.drain}): {p.saved.toLocaleString()} m³ less flooding
                   </div>
-                  <button type="button" className="clean-btn" onClick={() => handleCleanDrain(p)}>
+                  <button
+                    type="button"
+                    className="clean-btn"
+                    disabled={loading}
+                    onClick={() => handleCleanDrain(p)}
+                  >
                     Clean this drain
                   </button>
                 </li>
@@ -381,8 +462,13 @@ function App() {
                 {visibleAlerts.map((r) => (
                   <li key={r.name}>
                     <button type="button" className="alert-btn" onClick={() => flyToRoad(r)}>
-                      <span style={{ color: COLORS[r.severity], fontWeight: 700 }}>{r.severity}</span>
-                      : {r.name}{r.segments > 1 ? ` (${r.segments} segs)` : ''} · {r.volume.toLocaleString()} m³ · {r.cause}
+                      <div>
+                        <span style={{ color: COLORS[r.severity], fontWeight: 700 }}>{r.severity}</span>
+                        : {r.name}{r.segments > 1 ? ` (${r.segments} segs)` : ''} · {r.volume.toLocaleString()} m³
+                      </div>
+                      <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                        What-if clear: {r.what_if.clear_drains_drop >= 0 ? `-${r.what_if.clear_drains_drop}` : `+${Math.abs(r.what_if.clear_drains_drop)}`} m³ · tide 0: {r.what_if.zero_tide_drop >= 0 ? `-${r.what_if.zero_tide_drop}` : `+${Math.abs(r.what_if.zero_tide_drop)}`} m³ · rain 25: {r.what_if.rain_25_drop >= 0 ? `-${r.what_if.rain_25_drop}` : `+${Math.abs(r.what_if.rain_25_drop)}`} m³
+                      </div>
                     </button>
                   </li>
                 ))}
