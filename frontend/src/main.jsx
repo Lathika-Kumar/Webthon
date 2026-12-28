@@ -33,6 +33,12 @@ const FALLBACK_STYLE = {
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b0e12' } }],
 }
 
+function formatWhatIfDrop(val) {
+  const n = Math.round(Number(val) || 0)
+  if (n === 0) return '0 m³'
+  return n > 0 ? `${n.toLocaleString()} m³ less` : `${Math.abs(n).toLocaleString()} m³ more`
+}
+
 function toGeoJson(roads) {
   return {
     type: 'FeatureCollection',
@@ -47,6 +53,7 @@ function toGeoJson(roads) {
         clearDrainsDrop: r.what_if?.clear_drains_drop ?? 0,
         zeroTideDrop: r.what_if?.zero_tide_drop ?? 0,
         rain25Drop: r.what_if?.rain_25_drop ?? 0,
+        hasWhatIf: Boolean(r.what_if),
         centerLon: r.center[0],
         centerLat: r.center[1],
       },
@@ -60,17 +67,22 @@ function showRoadPopup(map, popupRef, lngLat, props) {
   const clearDrop = props.clearDrainsDrop ?? props.what_if?.clear_drains_drop ?? 0
   const tideDrop = props.zeroTideDrop ?? props.what_if?.zero_tide_drop ?? 0
   const rainDrop = props.rain25Drop ?? props.what_if?.rain_25_drop ?? 0
+  const hasWhatIf = props.hasWhatIf !== false && (props.hasWhatIf || Boolean(props.what_if))
+  const whatIfHtml = hasWhatIf
+    ? `
+      <div style="font-size:11.5px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.12);padding-top:5px">
+        <div style="font-weight:600;color:#cbd5e1;margin-bottom:2px">Separate what-if tests:</div>
+        <div>• Clear drains: <b>${formatWhatIfDrop(clearDrop)}</b></div>
+        <div>• Tide 0 m CD: <b>${formatWhatIfDrop(tideDrop)}</b></div>
+        <div>• Rain 25 mm/h: <b>${formatWhatIfDrop(rainDrop)}</b></div>
+      </div>`
+    : `<div style="font-size:11.5px;color:#cbd5e1">AI estimate — waiting for SWMM verification…</div>`
   const html = `
     <div style="min-width:210px">
       <div style="font-weight:700;margin-bottom:4px">${props.name}</div>
       <div>Severity: <b style="color:${color}">${props.severity}</b></div>
       <div style="margin-bottom:6px">Water volume: <b>${Number(props.volume).toLocaleString()} m³</b></div>
-      <div style="font-size:11.5px;color:#94a3b8;border-top:1px solid rgba(255,255,255,0.12);padding-top:5px">
-        <div style="font-weight:600;color:#cbd5e1;margin-bottom:2px">Separate what-if tests (water avoided):</div>
-        <div>• If drains are clear: <b>${Number(clearDrop).toLocaleString()} m³</b></div>
-        <div>• If tide is 0 m CD: <b>${Number(tideDrop).toLocaleString()} m³</b></div>
-        <div>• If rain is 25 mm/h: <b>${Number(rainDrop).toLocaleString()} m³</b></div>
-      </div>
+      ${whatIfHtml}
     </div>
   `
   popupRef.current = new maplibregl.Popup({ closeOnClick: true })
@@ -101,7 +113,7 @@ function groupAlertsByStreet(roads) {
   )
 }
 
-function addFloodLayers(map, latestDataRef, cleanIdRef, popupRef) {
+function addFloodLayers(map, latestRoadsRef, cleanIdRef, popupRef) {
   if (map.getSource('openmaptiles') && !map.getLayer('3d-buildings')) {
     map.addLayer({
       id: '3d-buildings',
@@ -121,7 +133,7 @@ function addFloodLayers(map, latestDataRef, cleanIdRef, popupRef) {
   if (!map.getSource('flood-roads')) {
     map.addSource('flood-roads', {
       type: 'geojson',
-      data: toGeoJson(latestDataRef.current?.roads),
+      data: toGeoJson(latestRoadsRef.current),
     })
   }
 
@@ -200,25 +212,30 @@ function App() {
   const [showAllAlerts, setShowAllAlerts] = useState(false)
   const [loading, setLoading] = useState(true)
   const [mapFallback, setMapFallback] = useState(false)
+  const [fastEstimate, setFastEstimate] = useState(null)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const mapContainerRef = useRef(null)
   const mapRef = useRef(null)
   const popupRef = useRef(null)
-  const latestDataRef = useRef(null)
+  const latestRoadsRef = useRef(null)
   const cleanIdRef = useRef(null)
 
+  const activeRoads = fastEstimate?.roads || data?.roads
+  const activeTotal = fastEstimate ? fastEstimate.total : data?.total
+  const isAiEstimate = Boolean(fastEstimate)
+
   useEffect(() => {
-    latestDataRef.current = data
+    latestRoadsRef.current = activeRoads
     cleanIdRef.current = cleanDrain?.id || ''
     const map = mapRef.current
     if (map && map.getSource('flood-roads')) {
-      map.getSource('flood-roads').setData(toGeoJson(data?.roads))
+      map.getSource('flood-roads').setData(toGeoJson(activeRoads))
       if (map.getLayer('flood-roads-cleaned')) {
         map.setFilter('flood-roads-cleaned', ['==', ['get', 'id'], cleanIdRef.current])
       }
     }
-  }, [data, cleanDrain])
+  }, [activeRoads, cleanDrain])
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return
@@ -250,7 +267,7 @@ function App() {
         styleLoaded = true
         clearTimeout(timeoutId)
       }
-      addFloodLayers(map, latestDataRef, cleanIdRef, popupRef)
+      addFloodLayers(map, latestRoadsRef, cleanIdRef, popupRef)
     })
 
     map.on('error', () => {
@@ -268,6 +285,17 @@ function App() {
   useEffect(() => {
     const ctl = new AbortController()
     setLoading(true)
+
+    // Immediate ML surrogate estimate while slider moves (when not cleaning a single drain)
+    if (!cleanDrain?.id) {
+      fetch('/api/predict?' + new URLSearchParams(s), { signal: ctl.signal })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((pred) => {
+          if (pred?.available) setFastEstimate(pred)
+        })
+        .catch(() => {})
+    }
+
     const t = setTimeout(() => {
       const params = new URLSearchParams(s)
       if (cleanDrain?.id) params.set('clean', cleanDrain.id)
@@ -278,6 +306,7 @@ function App() {
         })
         .then((d) => {
           setData(d)
+          setFastEstimate(null)
           setError('')
           setLoading(false)
         })
@@ -373,10 +402,15 @@ function App() {
         {loading && <div className="loading-pill">Running SWMM simulation…</div>}
         {error && <p className="error">{error}</p>}
 
-        {data && (
+        {activeTotal !== undefined && (
           <div className="metric">
-            <div>Water on streets: <b>{data.total.toLocaleString()} m³</b></div>
-            {data.avoided_clear_drains > 0 && (
+            <div>
+              Water on streets: <b>{activeTotal.toLocaleString()} m³</b>
+              <span className={`source-badge ${isAiEstimate ? 'ai' : 'swmm'}`}>
+                {isAiEstimate ? 'AI estimate' : 'SWMM verified'}
+              </span>
+            </div>
+            {!isAiEstimate && data?.avoided_clear_drains > 0 && (
               <div className="lead-avoided">
                 With clear drains: <b>{data.avoided_clear_drains.toLocaleString()} m³</b> of this flooding is avoided.
               </div>
@@ -402,7 +436,7 @@ function App() {
 
       {data && (
         <aside className="glass-panel alerts-panel">
-          <h2>Clean these drains first</h2>
+          <h2>Clean these drains first (SWMM)</h2>
 
           {cleanDrain && (
             <div className="before-after">
@@ -467,7 +501,7 @@ function App() {
                         : {r.name}{r.segments > 1 ? ` (${r.segments} segs)` : ''} · {r.volume.toLocaleString()} m³
                       </div>
                       <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
-                        What-if clear: {r.what_if.clear_drains_drop >= 0 ? `-${r.what_if.clear_drains_drop}` : `+${Math.abs(r.what_if.clear_drains_drop)}`} m³ · tide 0: {r.what_if.zero_tide_drop >= 0 ? `-${r.what_if.zero_tide_drop}` : `+${Math.abs(r.what_if.zero_tide_drop)}`} m³ · rain 25: {r.what_if.rain_25_drop >= 0 ? `-${r.what_if.rain_25_drop}` : `+${Math.abs(r.what_if.rain_25_drop)}`} m³
+                        Clear drains: {formatWhatIfDrop(r.what_if.clear_drains_drop)} · Tide 0: {formatWhatIfDrop(r.what_if.zero_tide_drop)} · Rain 25: {formatWhatIfDrop(r.what_if.rain_25_drop)}
                       </div>
                     </button>
                   </li>

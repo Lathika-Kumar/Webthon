@@ -55,3 +55,17 @@ def test_clean_single_drain_reduces_total():
     after = model.simulate(90, 2.0, 80, clean=top_drain)
     assert after["cleaned"] == top_drain
     assert after["total"] < before["total"]
+
+
+def test_surrogate_predict_fast_and_missing_fallback(monkeypatch, tmp_path):
+    pred = model.predict_fast(90, 2.0, 80)
+    assert pred["available"] is True
+    assert pred["source"] == "ai_estimate"
+    assert pred["total"] > 0
+    assert len(pred["roads"]) > 20
+
+    # Verify app still works gracefully if surrogate.joblib is missing
+    model.load_surrogate.cache_clear()
+    monkeypatch.setattr(model, "SURROGATE_FILE", tmp_path / "missing.joblib")
+    assert model.predict_fast(90, 2.0, 80) == {"available": False}
+    model.load_surrogate.cache_clear()

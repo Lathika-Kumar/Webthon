@@ -11,3 +11,10 @@ def simulate(rain: int = Query(60, ge=0, le=150),
              blockage: int = Query(20, ge=0, le=100),
              clean: str | None = Query(None)):
     return model.simulate(rain, tide, blockage, clean)
+
+
+@app.get("/api/predict")
+def predict(rain: int = Query(60, ge=0, le=150),
+            tide: float = Query(2.0, ge=0, le=5),
+            blockage: int = Query(20, ge=0, le=100)):
+    return model.predict_fast(rain, tide, blockage)

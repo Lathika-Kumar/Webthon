@@ -10,7 +10,17 @@ import config as c
 
 LOCK = threading.Lock()  # SWMM allows one simulation at a time per process
 DATA_FILE = Path(__file__).parent / "data" / "area.geojson"
+SURROGATE_FILE = Path(__file__).parent / "data" / "surrogate.joblib"
 SWMM_TMP_DIR = Path(tempfile.gettempdir()) / "floodtwin_swmm"
+
+
+@lru_cache(maxsize=1)
+def load_surrogate():
+    """Load trained Random Forest surrogate if present; returns None if missing."""
+    if not SURROGATE_FILE.exists():
+        return None
+    import joblib
+    return joblib.load(SURROGATE_FILE)
 
 
 @lru_cache(maxsize=1)
@@ -225,4 +235,34 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
             "cd_to_msl_offset_m": c.CD_TO_MSL_OFFSET_M,
             "continuity_error": continuity,
         },
+    }
+
+
+def predict_fast(rain: int, tide: float, blockage: int) -> dict:
+    """Fast Random Forest surrogate prediction. Returns {available: False} if model file is missing."""
+    bundle = load_surrogate()
+    if bundle is None:
+        return {"available": False}
+    _, _, pipes, _ = load_area()
+    preds = bundle["model"].predict([[rain, tide, blockage]])[0]
+    flood = {nid: max(0.0, float(val)) for nid, val in zip(bundle["node_ids"], preds)}
+    total = sum(flood.values())
+    roads = []
+    for pid, p in pipes.items():
+        vol = max(flood[p["u"]], flood[p["v"]])
+        coords = p["coords"]
+        roads.append({
+            "id": pid,
+            "name": p["name"],
+            "highway": p["highway"],
+            "coords": coords,
+            "center": coords[len(coords) // 2],
+            "volume": round(vol),
+            "severity": severity(vol),
+        })
+    return {
+        "available": True,
+        "source": "ai_estimate",
+        "total": round(total),
+        "roads": roads,
     }
