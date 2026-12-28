@@ -2,7 +2,7 @@
 
 Interactive 3D urban flood digital twin for **Hindmata, Dadar East, Mumbai** (`19.009285, 72.841870`), built with **FastAPI + PySWMM** on the backend and **React + MapLibre GL** on the frontend.
 
-> **Assumed Data Notice:** Real road geometry and street names come from OpenStreetMap (`backend/data/area.geojson`), and the Mumbai tide datum offset (`MSL = CD - 2.50 m`) comes from Survey of India / PSMSL Apollo Bandar. **Terrain elevations (assumed downhill slope) and stormwater drain parameters (pipe diameters, depths, catchments, imperviousness, and outfall invert) are ASSUMED** in `backend/config.py` (Google Earth Engine `COPERNICUS/DEM/GLO30` is not signed in).
+> **Assumed Data Notice:** Real road geometry and street names come from OpenStreetMap (`backend/data/area.geojson`), and the Mumbai tide datum offset (`MSL = CD - 2.50 m`) comes from Survey of India / PSMSL Apollo Bandar. **Terrain elevations (assumed downhill slope) and stormwater drain parameters (pipe diameters, depths, catchments, imperviousness, and outfall invert) are ASSUMED** in `backend/config.py` (Google Earth Engine `COPERNICUS/DEM/GLO30` is not signed in). **BMC's holding tanks and dewatering pumps (e.g., at Hindmata) are not modelled.**
 
 ## Run the backend
 ```powershell

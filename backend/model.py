@@ -266,3 +266,68 @@ def predict_fast(rain: int, tide: float, blockage: int) -> dict:
         "total": round(total),
         "roads": roads,
     }
+
+
+@lru_cache(maxsize=128)
+def cleaning_plan(rain: int, tide: float, blockage: int, max_drains: int = 3) -> dict:
+    """Step-by-step greedy SWMM plan: pick the best drain, clear it, then pick the next best."""
+    _, _, pipes, _ = load_area()
+    blocks = {pid: blockage for pid in pipes} if blockage > 0 else {}
+    before_flood, _ = _run(rain, tide, tuple(sorted(blocks.items())))
+    before_total = sum(before_flood.values())
+    current_total = before_total
+    steps = []
+    chosen = set()
+
+    if blockage > 0:
+        for step_num in range(1, max_drains + 1):
+            best_pid = None
+            best_saved = 0.0
+            best_total = current_total
+            for pid in pipes:
+                if pid in chosen:
+                    continue
+                trial = {k: v for k, v in blocks.items() if k != pid}
+                trial_total = sum(run(rain, tide, trial).values())
+                saved = current_total - trial_total
+                if saved > best_saved:
+                    best_saved = saved
+                    best_pid = pid
+                    best_total = trial_total
+            if best_pid is None or round(best_saved) <= 0:
+                break
+            chosen.add(best_pid)
+            blocks.pop(best_pid, None)
+            current_total = best_total
+            coords = pipes[best_pid]["coords"]
+            steps.append({
+                "step": step_num,
+                "drain": best_pid,
+                "name": pipes[best_pid]["name"],
+                "saved": round(best_saved),
+                "after_total": round(current_total),
+                "center": coords[len(coords) // 2],
+            })
+
+    final_flood = run(rain, tide, blocks)
+    roads = []
+    for pid, p in pipes.items():
+        vol = max(final_flood[p["u"]], final_flood[p["v"]])
+        coords = p["coords"]
+        roads.append({
+            "id": pid,
+            "name": p["name"],
+            "highway": p["highway"],
+            "coords": coords,
+            "center": coords[len(coords) // 2],
+            "volume": round(vol),
+            "severity": severity(vol),
+        })
+
+    return {
+        "before_total": round(before_total),
+        "after_total": round(current_total),
+        "total_saved": round(before_total - current_total),
+        "steps": steps,
+        "roads": roads,
+    }

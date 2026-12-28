@@ -113,7 +113,7 @@ function groupAlertsByStreet(roads) {
   )
 }
 
-function addFloodLayers(map, latestRoadsRef, cleanIdRef, popupRef) {
+function addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef) {
   if (map.getSource('openmaptiles') && !map.getLayer('3d-buildings')) {
     map.addLayer({
       id: '3d-buildings',
@@ -183,7 +183,7 @@ function addFloodLayers(map, latestRoadsRef, cleanIdRef, popupRef) {
       id: 'flood-roads-cleaned',
       type: 'line',
       source: 'flood-roads',
-      filter: ['==', ['get', 'id'], cleanIdRef.current || ''],
+      filter: ['in', ['get', 'id'], ['literal', highlightedIdsRef.current || []]],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': '#38bdf8',
@@ -214,28 +214,51 @@ function App() {
   const [mapFallback, setMapFallback] = useState(false)
   const [fastEstimate, setFastEstimate] = useState(null)
   const [data, setData] = useState(null)
+  const [plan, setPlan] = useState(null)
+  const [planLoading, setPlanLoading] = useState(false)
   const [error, setError] = useState('')
   const mapContainerRef = useRef(null)
   const mapRef = useRef(null)
   const popupRef = useRef(null)
   const latestRoadsRef = useRef(null)
-  const cleanIdRef = useRef(null)
+  const highlightedIdsRef = useRef([])
+  const planMarkersRef = useRef([])
+  const planCacheRef = useRef(new Map())
 
-  const activeRoads = fastEstimate?.roads || data?.roads
-  const activeTotal = fastEstimate ? fastEstimate.total : data?.total
-  const isAiEstimate = Boolean(fastEstimate)
+  const activeRoads = plan?.roads || fastEstimate?.roads || data?.roads
+  const activeTotal = plan ? plan.after_total : (fastEstimate ? fastEstimate.total : data?.total)
+  const isAiEstimate = Boolean(fastEstimate) && !plan
 
   useEffect(() => {
     latestRoadsRef.current = activeRoads
-    cleanIdRef.current = cleanDrain?.id || ''
+    const ids = plan
+      ? plan.steps.map((st) => st.drain)
+      : cleanDrain?.id
+        ? [cleanDrain.id]
+        : []
+    highlightedIdsRef.current = ids
     const map = mapRef.current
     if (map && map.getSource('flood-roads')) {
       map.getSource('flood-roads').setData(toGeoJson(activeRoads))
       if (map.getLayer('flood-roads-cleaned')) {
-        map.setFilter('flood-roads-cleaned', ['==', ['get', 'id'], cleanIdRef.current])
+        map.setFilter('flood-roads-cleaned', ['in', ['get', 'id'], ['literal', ids]])
       }
     }
-  }, [activeRoads, cleanDrain])
+
+    // Update numbered 1, 2, 3 markers for the 3-drain cleaning plan
+    planMarkersRef.current.forEach((m) => m.remove())
+    planMarkersRef.current = []
+    if (map && plan?.steps?.length) {
+      for (const st of plan.steps) {
+        const el = document.createElement('div')
+        el.className = 'plan-marker'
+        el.textContent = String(st.step)
+        el.title = `Step ${st.step}: ${st.name} (-${st.saved} m³)`
+        const marker = new maplibregl.Marker({ element: el }).setLngLat(st.center).addTo(map)
+        planMarkersRef.current.push(marker)
+      }
+    }
+  }, [activeRoads, cleanDrain, plan])
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return
@@ -267,7 +290,7 @@ function App() {
         styleLoaded = true
         clearTimeout(timeoutId)
       }
-      addFloodLayers(map, latestRoadsRef, cleanIdRef, popupRef)
+      addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef)
     })
 
     map.on('error', () => {
@@ -325,18 +348,46 @@ function App() {
 
   const updateSliders = (next) => {
     setCleanDrain(null)
+    setPlan(null)
     setShowAllAlerts(false)
     setS(next)
   }
 
   const handleCleanDrain = (p) => {
-    if (!data || loading) return
+    if (!data || loading || planLoading) return
+    setPlan(null)
     const beforeTotal = cleanDrain ? cleanDrain.beforeTotal : data.total
     setCleanDrain({ id: p.drain, name: p.name, beforeTotal })
     const road = data.roads.find((r) => r.id === p.drain)
     if (road && mapRef.current) {
       mapRef.current.flyTo({ center: road.center, zoom: 17.2, pitch: 56, duration: 800 })
     }
+  }
+
+  const handleRunPlan = () => {
+    if (!data || loading || planLoading) return
+    setCleanDrain(null)
+    const key = `${s.rain}|${s.tide}|${s.blockage}`
+    const cached = planCacheRef.current.get(key)
+    if (cached) {
+      setPlan(cached)
+      return
+    }
+    setPlanLoading(true)
+    fetch('/api/plan?' + new URLSearchParams(s))
+      .then((r) => {
+        if (!r.ok) throw new Error()
+        return r.json()
+      })
+      .then((res) => {
+        planCacheRef.current.set(key, res)
+        setPlan(res)
+        setPlanLoading(false)
+      })
+      .catch(() => {
+        setError('Could not compute 3-drain plan.')
+        setPlanLoading(false)
+      })
   }
 
   const flyToRoad = (road) => {
@@ -429,6 +480,7 @@ function App() {
                   SWMM continuity error: Runoff {data.meta.continuity_error.runoff_pct}%, Routing {data.meta.continuity_error.routing_pct}%.
                 </div>
               )}
+              <div>Note: BMC&apos;s holding tanks and dewatering pumps are not modelled.</div>
             </div>
           </details>
         )}
@@ -438,6 +490,50 @@ function App() {
         <aside className={`glass-panel alerts-panel ${isAiEstimate ? 'is-updating' : ''}`}>
           {isAiEstimate && <div className="updating-label">Updating with SWMM</div>}
           <h2>Clean these drains first (SWMM)</h2>
+
+          <div style={{ marginBottom: 8 }}>
+            <button
+              type="button"
+              className={`pill-btn ${plan ? 'active' : ''}`}
+              disabled={loading || planLoading || s.blockage === 0}
+              onClick={handleRunPlan}
+            >
+              {planLoading ? 'Computing 3-drain plan…' : 'Plan: clean 3 drains'}
+            </button>
+          </div>
+
+          {planLoading && <div className="loading-pill">Running step-by-step SWMM plan…</div>}
+
+          {plan && (
+            <div className="plan-card">
+              <div className="plan-header">
+                <b>Step-by-step best choice</b>
+                <button type="button" className="pill-btn" onClick={() => setPlan(null)}>
+                  Clear
+                </button>
+              </div>
+              <div style={{ marginBottom: 6 }}>
+                Before: <b>{plan.before_total.toLocaleString()} m³</b> → After: <b>{plan.after_total.toLocaleString()} m³</b>{' '}
+                (<b>-{plan.total_saved.toLocaleString()} m³</b>)
+              </div>
+              {plan.steps.length ? (
+                <ol style={{ marginBottom: 0 }}>
+                  {plan.steps.map((st) => (
+                    <li key={st.drain} style={{ marginBottom: 4 }}>
+                      <b>{st.name}</b> ({st.drain}): <b>-{st.saved.toLocaleString()} m³</b> (after: {st.after_total.toLocaleString()} m³)
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <div className="note" style={{ margin: 0 }}>No drain cleaning reduces flooding in this scenario.</div>
+              )}
+              {plan.steps.length > 0 && plan.steps.length < 3 && (
+                <div className="note" style={{ marginTop: 4, marginBottom: 0 }}>
+                  Stopped after {plan.steps.length} drain(s) because no further drain reduces flooding.
+                </div>
+              )}
+            </div>
+          )}
 
           {cleanDrain && (
             <div className="before-after">

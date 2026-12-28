@@ -69,3 +69,17 @@ def test_surrogate_predict_fast_and_missing_fallback(monkeypatch, tmp_path):
     monkeypatch.setattr(model, "SURROGATE_FILE", tmp_path / "missing.joblib")
     assert model.predict_fast(90, 2.0, 80) == {"available": False}
     model.load_surrogate.cache_clear()
+
+
+def test_cleaning_plan_step_by_step_and_early_stop():
+    res = model.cleaning_plan(90, 2.0, 80)
+    assert 1 <= len(res["steps"]) <= 3
+    assert res["after_total"] < res["before_total"]
+    assert res["total_saved"] == res["before_total"] - res["after_total"]
+    assert all(st["saved"] > 0 for st in res["steps"])
+    assert len({st["drain"] for st in res["steps"]}) == len(res["steps"])
+
+    # Stops early (0 steps) when blockage is 0
+    empty = model.cleaning_plan(90, 2.0, 0)
+    assert empty["steps"] == []
+    assert empty["total_saved"] == 0
