@@ -1,0 +1,2985 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "area_name": "Hindmata, Dadar East, Mumbai",
+    "area_query": "Hindmata, Mumbai, India",
+    "center": [
+      19.009285,
+      72.84187
+    ],
+    "radius_m": 500,
+    "outfall_node": "N26",
+    "elevation_source": "assumed_slope",
+    "elevation_datum": "MSL (EGM2008)",
+    "tide_datum": "Mumbai Chart Datum (CD)",
+    "cd_to_msl_offset_m": -2.51,
+    "node_count": 48,
+    "road_count": 66
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.841329,
+          19.005303
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N0",
+        "ground_m": 4.8
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.841455,
+          19.006068
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N1",
+        "ground_m": 4.54
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844009,
+          19.005239
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N2",
+        "ground_m": 4.76
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843647,
+          19.006052
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N3",
+        "ground_m": 4.52
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.841853,
+          19.006982
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N4",
+        "ground_m": 4.22
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.840517,
+          19.006179
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N5",
+        "ground_m": 4.68
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845205,
+          19.005587
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N6",
+        "ground_m": 4.69
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843726,
+          19.006697
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N7",
+        "ground_m": 4.36
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845519,
+          19.006395
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N8",
+        "ground_m": 4.74
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.839677,
+          19.005271
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N9",
+        "ground_m": 5.13
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.840419,
+          19.006484
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N10",
+        "ground_m": 4.62
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.839092,
+          19.00571
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N11",
+        "ground_m": 5.19
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.84105,
+          19.007115
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N12",
+        "ground_m": 4.3
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845059,
+          19.007004
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N13",
+        "ground_m": 4.54
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844095,
+          19.00735
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N14",
+        "ground_m": 4.28
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.846111,
+          19.005815
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N15",
+        "ground_m": 4.64
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.846249,
+          19.007332
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N16",
+        "ground_m": 4.76
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845442,
+          19.007761
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N17",
+        "ground_m": 4.55
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844497,
+          19.007769
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N18",
+        "ground_m": 4.31
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.846143,
+          19.009397
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N19",
+        "ground_m": 4.77
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843632,
+          19.008552
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N20",
+        "ground_m": 4.01
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844651,
+          19.010113
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N21",
+        "ground_m": 4.44
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842908,
+          19.008827
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N22",
+        "ground_m": 3.81
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845696,
+          19.009576
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N23",
+        "ground_m": 4.66
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844038,
+          19.010503
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N24",
+        "ground_m": 4.38
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845678,
+          19.011645
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N25",
+        "ground_m": 5.11
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.841804,
+          19.009368
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N26",
+        "ground_m": 3.55
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843357,
+          19.009465
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N27",
+        "ground_m": 3.96
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842944,
+          19.01111
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N28",
+        "ground_m": 4.41
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.841911,
+          19.010954
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N29",
+        "ground_m": 4.31
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843715,
+          19.010016
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N30",
+        "ground_m": 4.17
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843036,
+          19.010064
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N31",
+        "ground_m": 4.01
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843542,
+          19.012015
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N32",
+        "ground_m": 4.86
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842617,
+          19.010327
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N33",
+        "ground_m": 4.03
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843011,
+          19.011048
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N34",
+        "ground_m": 4.39
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.84459,
+          19.011345
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N35",
+        "ground_m": 4.77
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845015,
+          19.011992
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N36",
+        "ground_m": 5.08
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.846489,
+          19.012902
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N37",
+        "ground_m": 5.23
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842163,
+          19.012122
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N38",
+        "ground_m": 4.87
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844129,
+          19.012906
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N39",
+        "ground_m": 5.31
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842475,
+          19.013576
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N40",
+        "ground_m": 5.56
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844475,
+          19.01349
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N41",
+        "ground_m": 5.45
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844149,
+          19.012682
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N42",
+        "ground_m": 5.22
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843984,
+          19.01377
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N43",
+        "ground_m": 5.52
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.83785,
+          19.005008
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N44",
+        "ground_m": 5.26
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.837707,
+          19.006455
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N45",
+        "ground_m": 5.4
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.840612,
+          19.007045
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N46",
+        "ground_m": 4.42
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.837969,
+          19.006821
+        ]
+      },
+      "properties": {
+        "feature_type": "junction",
+        "id": "N47",
+        "ground_m": 5.38
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841455,
+            19.006068
+          ],
+          [
+            72.841566,
+            19.006066
+          ],
+          [
+            72.841329,
+            19.005303
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R0",
+        "u": "N0",
+        "v": "N1",
+        "name": "Unnamed Road",
+        "highway": "residential",
+        "length_m": 99.8,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841329,
+            19.005303
+          ],
+          [
+            72.843671,
+            19.005325
+          ],
+          [
+            72.844009,
+            19.005239
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R1",
+        "u": "N0",
+        "v": "N2",
+        "name": "Jerbai Wadia Marg",
+        "highway": "tertiary",
+        "length_m": 283.5,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.839677,
+            19.005271
+          ],
+          [
+            72.840158,
+            19.00534
+          ],
+          [
+            72.841329,
+            19.005303
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R2",
+        "u": "N0",
+        "v": "N9",
+        "name": "Jerbai Wadia Marg",
+        "highway": "tertiary",
+        "length_m": 174.6,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843647,
+            19.006052
+          ],
+          [
+            72.841566,
+            19.006066
+          ],
+          [
+            72.841455,
+            19.006068
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R3",
+        "u": "N1",
+        "v": "N3",
+        "name": "Saint Xavier Street",
+        "highway": "residential",
+        "length_m": 230.8,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841853,
+            19.006982
+          ],
+          [
+            72.841344,
+            19.00607
+          ],
+          [
+            72.841455,
+            19.006068
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R4",
+        "u": "N1",
+        "v": "N4",
+        "name": "B Mandir Road",
+        "highway": "residential",
+        "length_m": 126.0,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.840517,
+            19.006179
+          ],
+          [
+            72.841344,
+            19.00607
+          ],
+          [
+            72.841455,
+            19.006068
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R5",
+        "u": "N1",
+        "v": "N5",
+        "name": "Saint Xavier Street",
+        "highway": "residential",
+        "length_m": 99.7,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843647,
+            19.006052
+          ],
+          [
+            72.843671,
+            19.005325
+          ],
+          [
+            72.844009,
+            19.005239
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R6",
+        "u": "N2",
+        "v": "N3",
+        "name": "V L Parulekar Marg",
+        "highway": "residential",
+        "length_m": 117.5,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844009,
+            19.005239
+          ],
+          [
+            72.84426,
+            19.005295
+          ],
+          [
+            72.844539,
+            19.005432
+          ],
+          [
+            72.84468,
+            19.005489
+          ],
+          [
+            72.845195,
+            19.005624
+          ],
+          [
+            72.845205,
+            19.005587
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R7",
+        "u": "N2",
+        "v": "N6",
+        "name": "Jerbai Wadia Marg",
+        "highway": "secondary",
+        "length_m": 136.7,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843726,
+            19.006697
+          ],
+          [
+            72.843647,
+            19.006052
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R8",
+        "u": "N3",
+        "v": "N7",
+        "name": "V L Parulekar Marg",
+        "highway": "residential",
+        "length_m": 72.2,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845519,
+            19.006395
+          ],
+          [
+            72.844147,
+            19.006144
+          ],
+          [
+            72.843944,
+            19.006107
+          ],
+          [
+            72.843647,
+            19.006052
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R9",
+        "u": "N3",
+        "v": "N8",
+        "name": "Saint Xavier Street",
+        "highway": "residential",
+        "length_m": 200.4,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.84105,
+            19.007115
+          ],
+          [
+            72.841249,
+            19.007079
+          ],
+          [
+            72.841853,
+            19.006982
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R10",
+        "u": "N4",
+        "v": "N12",
+        "name": "Road No 16",
+        "highway": "residential",
+        "length_m": 85.7,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843726,
+            19.006697
+          ],
+          [
+            72.843411,
+            19.006733
+          ],
+          [
+            72.842572,
+            19.006881
+          ],
+          [
+            72.841853,
+            19.006982
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R11",
+        "u": "N4",
+        "v": "N7",
+        "name": "Road No 16",
+        "highway": "residential",
+        "length_m": 199.4,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.840517,
+            19.006179
+          ],
+          [
+            72.84033,
+            19.005949
+          ],
+          [
+            72.84014,
+            19.005681
+          ],
+          [
+            72.840126,
+            19.005661
+          ],
+          [
+            72.839951,
+            19.005467
+          ],
+          [
+            72.83993,
+            19.005442
+          ],
+          [
+            72.839677,
+            19.005271
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R12",
+        "u": "N5",
+        "v": "N9",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 135.2,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.84105,
+            19.007115
+          ],
+          [
+            72.840935,
+            19.006878
+          ],
+          [
+            72.840733,
+            19.006551
+          ],
+          [
+            72.840589,
+            19.006313
+          ],
+          [
+            72.840517,
+            19.006179
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R13",
+        "u": "N5",
+        "v": "N12",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 118.3,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845205,
+            19.005587
+          ],
+          [
+            72.845195,
+            19.005624
+          ],
+          [
+            72.845917,
+            19.005812
+          ],
+          [
+            72.846111,
+            19.005815
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R14",
+        "u": "N6",
+        "v": "N15",
+        "name": "Jerbai Wadia Marg",
+        "highway": "secondary",
+        "length_m": 103.4,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845059,
+            19.007004
+          ],
+          [
+            72.843726,
+            19.006697
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R15",
+        "u": "N7",
+        "v": "N13",
+        "name": "K Jadhav Marg",
+        "highway": "residential",
+        "length_m": 144.2,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844095,
+            19.00735
+          ],
+          [
+            72.843726,
+            19.006697
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R16",
+        "u": "N7",
+        "v": "N14",
+        "name": "V L Parulekar Marg",
+        "highway": "residential",
+        "length_m": 82.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845059,
+            19.007004
+          ],
+          [
+            72.845519,
+            19.006395
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R17",
+        "u": "N8",
+        "v": "N13",
+        "name": "Govindji Keni Road",
+        "highway": "tertiary",
+        "length_m": 83.2,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.846111,
+            19.005815
+          ],
+          [
+            72.845917,
+            19.005812
+          ],
+          [
+            72.845519,
+            19.006395
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R18",
+        "u": "N8",
+        "v": "N15",
+        "name": "Govindji Keni Road",
+        "highway": "tertiary",
+        "length_m": 97.5,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.846249,
+            19.007332
+          ],
+          [
+            72.846062,
+            19.006987
+          ],
+          [
+            72.845849,
+            19.006664
+          ],
+          [
+            72.845519,
+            19.006395
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R19",
+        "u": "N8",
+        "v": "N16",
+        "name": "Saint Xavier Street",
+        "highway": "residential",
+        "length_m": 131.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.839677,
+            19.005271
+          ],
+          [
+            72.839764,
+            19.005607
+          ],
+          [
+            72.839776,
+            19.005618
+          ],
+          [
+            72.839936,
+            19.005797
+          ],
+          [
+            72.840133,
+            19.006075
+          ],
+          [
+            72.840387,
+            19.006432
+          ],
+          [
+            72.840419,
+            19.006484
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R20",
+        "u": "N9",
+        "v": "N10",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 157.7,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.839677,
+            19.005271
+          ],
+          [
+            72.839541,
+            19.005394
+          ],
+          [
+            72.839071,
+            19.005677
+          ],
+          [
+            72.839092,
+            19.00571
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R21",
+        "u": "N9",
+        "v": "N11",
+        "name": "Acharya Donde Marg",
+        "highway": "secondary",
+        "length_m": 82.6,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.840419,
+            19.006484
+          ],
+          [
+            72.840527,
+            19.006664
+          ],
+          [
+            72.840724,
+            19.006982
+          ],
+          [
+            72.840612,
+            19.007045
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R22",
+        "u": "N10",
+        "v": "N46",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 77.5,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.839092,
+            19.00571
+          ],
+          [
+            72.839071,
+            19.005677
+          ],
+          [
+            72.838085,
+            19.006263
+          ],
+          [
+            72.837707,
+            19.006455
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R23",
+        "u": "N11",
+        "v": "N45",
+        "name": "Acharya Donde Marg",
+        "highway": "secondary",
+        "length_m": 171.9,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.837969,
+            19.006821
+          ],
+          [
+            72.838126,
+            19.006317
+          ],
+          [
+            72.839114,
+            19.005742
+          ],
+          [
+            72.839092,
+            19.00571
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R24",
+        "u": "N11",
+        "v": "N47",
+        "name": "Acharya Donde Marg",
+        "highway": "secondary",
+        "length_m": 184.4,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841804,
+            19.009368
+          ],
+          [
+            72.841814,
+            19.009046
+          ],
+          [
+            72.841694,
+            19.008776
+          ],
+          [
+            72.841656,
+            19.008692
+          ],
+          [
+            72.841599,
+            19.008543
+          ],
+          [
+            72.841505,
+            19.008302
+          ],
+          [
+            72.841461,
+            19.008177
+          ],
+          [
+            72.841353,
+            19.007871
+          ],
+          [
+            72.841235,
+            19.007495
+          ],
+          [
+            72.841139,
+            19.007299
+          ],
+          [
+            72.84105,
+            19.007115
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R25",
+        "u": "N12",
+        "v": "N26",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 264.4,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845442,
+            19.007761
+          ],
+          [
+            72.845059,
+            19.007004
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R26",
+        "u": "N13",
+        "v": "N17",
+        "name": "Dahiwalkar Buwa Road No. 5",
+        "highway": "residential",
+        "length_m": 93.4,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844497,
+            19.007769
+          ],
+          [
+            72.844612,
+            19.00761
+          ],
+          [
+            72.844834,
+            19.007303
+          ],
+          [
+            72.845059,
+            19.007004
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R27",
+        "u": "N13",
+        "v": "N18",
+        "name": "Govindji Keni Road",
+        "highway": "tertiary",
+        "length_m": 103.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844497,
+            19.007769
+          ],
+          [
+            72.844382,
+            19.007928
+          ],
+          [
+            72.844095,
+            19.00735
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R28",
+        "u": "N14",
+        "v": "N18",
+        "name": "V L Parulekar Marg",
+        "highway": "residential",
+        "length_m": 92.2,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842908,
+            19.008827
+          ],
+          [
+            72.842824,
+            19.008708
+          ],
+          [
+            72.843284,
+            19.008274
+          ],
+          [
+            72.843697,
+            19.007855
+          ],
+          [
+            72.843732,
+            19.007798
+          ],
+          [
+            72.843821,
+            19.007508
+          ],
+          [
+            72.843853,
+            19.007458
+          ],
+          [
+            72.843903,
+            19.007422
+          ],
+          [
+            72.844095,
+            19.00735
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R29",
+        "u": "N14",
+        "v": "N22",
+        "name": "Saint Paul Marg",
+        "highway": "residential",
+        "length_m": 223.2,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845442,
+            19.007761
+          ],
+          [
+            72.846249,
+            19.007332
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R30",
+        "u": "N16",
+        "v": "N17",
+        "name": "Parel Bhowada Street",
+        "highway": "residential",
+        "length_m": 97.4,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.846143,
+            19.009397
+          ],
+          [
+            72.846009,
+            19.009035
+          ],
+          [
+            72.845568,
+            19.008024
+          ],
+          [
+            72.845442,
+            19.007761
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R31",
+        "u": "N17",
+        "v": "N19",
+        "name": "Dahiwalkar Buwa Road No. 5",
+        "highway": "residential",
+        "length_m": 196.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843632,
+            19.008552
+          ],
+          [
+            72.844382,
+            19.007928
+          ],
+          [
+            72.844497,
+            19.007769
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R32",
+        "u": "N18",
+        "v": "N20",
+        "name": "Govindji Keni Road",
+        "highway": "tertiary",
+        "length_m": 126.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845696,
+            19.009576
+          ],
+          [
+            72.846143,
+            19.009397
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R33",
+        "u": "N19",
+        "v": "N23",
+        "name": "B J Deorukhkar Marg",
+        "highway": "residential",
+        "length_m": 51.1,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844651,
+            19.010113
+          ],
+          [
+            72.843632,
+            19.008552
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R34",
+        "u": "N20",
+        "v": "N21",
+        "name": "Jyotiba Phule Marg",
+        "highway": "residential",
+        "length_m": 204.0,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842908,
+            19.008827
+          ],
+          [
+            72.842992,
+            19.008947
+          ],
+          [
+            72.843632,
+            19.008552
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R35",
+        "u": "N20",
+        "v": "N22",
+        "name": "Unnamed Road",
+        "highway": "tertiary",
+        "length_m": 96.2,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844038,
+            19.010503
+          ],
+          [
+            72.844651,
+            19.010113
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R36",
+        "u": "N21",
+        "v": "N24",
+        "name": "B J Deorukhkar Marg",
+        "highway": "residential",
+        "length_m": 77.7,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845696,
+            19.009576
+          ],
+          [
+            72.845459,
+            19.009698
+          ],
+          [
+            72.844651,
+            19.010113
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R37",
+        "u": "N21",
+        "v": "N23",
+        "name": "B J Deorukhkar Marg",
+        "highway": "residential",
+        "length_m": 125.0,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845678,
+            19.011645
+          ],
+          [
+            72.845401,
+            19.011231
+          ],
+          [
+            72.844651,
+            19.010113
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R38",
+        "u": "N21",
+        "v": "N25",
+        "name": "Jyotiba Phule Marg",
+        "highway": "residential",
+        "length_m": 201.7,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841804,
+            19.009368
+          ],
+          [
+            72.842106,
+            19.009528
+          ],
+          [
+            72.842992,
+            19.008947
+          ],
+          [
+            72.842908,
+            19.008827
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R39",
+        "u": "N22",
+        "v": "N26",
+        "name": "Unnamed Road",
+        "highway": "tertiary",
+        "length_m": 165.7,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843357,
+            19.009465
+          ],
+          [
+            72.842992,
+            19.008947
+          ],
+          [
+            72.842908,
+            19.008827
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R40",
+        "u": "N22",
+        "v": "N27",
+        "name": "S M Jadhav Road (Road No 2)",
+        "highway": "residential",
+        "length_m": 85.0,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843011,
+            19.011048
+          ],
+          [
+            72.843054,
+            19.011112
+          ],
+          [
+            72.844038,
+            19.010503
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R41",
+        "u": "N24",
+        "v": "N34",
+        "name": "B J Deorukhkar Marg",
+        "highway": "residential",
+        "length_m": 131.9,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843715,
+            19.010016
+          ],
+          [
+            72.844038,
+            19.010503
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R42",
+        "u": "N24",
+        "v": "N30",
+        "name": "S M Jadhav Road (Road No 2)",
+        "highway": "residential",
+        "length_m": 64.0,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.84459,
+            19.011345
+          ],
+          [
+            72.844421,
+            19.011088
+          ],
+          [
+            72.844312,
+            19.010921
+          ],
+          [
+            72.844303,
+            19.010907
+          ],
+          [
+            72.844283,
+            19.010876
+          ],
+          [
+            72.844187,
+            19.01073
+          ],
+          [
+            72.844038,
+            19.010503
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R43",
+        "u": "N24",
+        "v": "N35",
+        "name": "S M Jadhav Road (Road No 2)",
+        "highway": "residential",
+        "length_m": 109.9,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845015,
+            19.011992
+          ],
+          [
+            72.845678,
+            19.011645
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R44",
+        "u": "N25",
+        "v": "N36",
+        "name": "S S Wagh Road (Morbaugh Road)",
+        "highway": "residential",
+        "length_m": 79.7,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.846489,
+            19.012902
+          ],
+          [
+            72.846434,
+            19.012816
+          ],
+          [
+            72.846399,
+            19.012763
+          ],
+          [
+            72.846078,
+            19.012265
+          ],
+          [
+            72.845678,
+            19.011645
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R45",
+        "u": "N25",
+        "v": "N37",
+        "name": "Jyotiba Phule Marg",
+        "highway": "residential",
+        "length_m": 163.8,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841804,
+            19.009368
+          ],
+          [
+            72.841855,
+            19.009555
+          ],
+          [
+            72.842208,
+            19.010132
+          ],
+          [
+            72.842422,
+            19.010456
+          ],
+          [
+            72.842457,
+            19.010511
+          ],
+          [
+            72.842593,
+            19.010726
+          ],
+          [
+            72.842824,
+            19.011056
+          ],
+          [
+            72.842944,
+            19.01111
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R46",
+        "u": "N26",
+        "v": "N28",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 230.5,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.841911,
+            19.010954
+          ],
+          [
+            72.841875,
+            19.010788
+          ],
+          [
+            72.841649,
+            19.009738
+          ],
+          [
+            72.841634,
+            19.009648
+          ],
+          [
+            72.841804,
+            19.009368
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R47",
+        "u": "N26",
+        "v": "N29",
+        "name": "Dadasaheb Phalke Marg",
+        "highway": "tertiary",
+        "length_m": 183.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842617,
+            19.010327
+          ],
+          [
+            72.842411,
+            19.010016
+          ],
+          [
+            72.842106,
+            19.009528
+          ],
+          [
+            72.841804,
+            19.009368
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R48",
+        "u": "N26",
+        "v": "N33",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 140.1,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.840612,
+            19.007045
+          ],
+          [
+            72.840724,
+            19.006982
+          ],
+          [
+            72.840811,
+            19.007169
+          ],
+          [
+            72.840935,
+            19.007413
+          ],
+          [
+            72.840986,
+            19.007521
+          ],
+          [
+            72.841012,
+            19.007574
+          ],
+          [
+            72.841067,
+            19.00775
+          ],
+          [
+            72.841127,
+            19.007938
+          ],
+          [
+            72.841219,
+            19.008197
+          ],
+          [
+            72.841281,
+            19.008376
+          ],
+          [
+            72.841312,
+            19.008457
+          ],
+          [
+            72.841435,
+            19.008774
+          ],
+          [
+            72.841472,
+            19.008856
+          ],
+          [
+            72.841488,
+            19.008893
+          ],
+          [
+            72.84159,
+            19.009124
+          ],
+          [
+            72.841804,
+            19.009368
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R49",
+        "u": "N26",
+        "v": "N46",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 303.3,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843715,
+            19.010016
+          ],
+          [
+            72.843357,
+            19.009465
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R50",
+        "u": "N27",
+        "v": "N30",
+        "name": "S M Jadhav Road (Road No 2)",
+        "highway": "residential",
+        "length_m": 71.8,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843036,
+            19.010064
+          ],
+          [
+            72.842884,
+            19.009847
+          ],
+          [
+            72.842874,
+            19.009784
+          ],
+          [
+            72.842911,
+            19.009721
+          ],
+          [
+            72.843357,
+            19.009465
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R51",
+        "u": "N27",
+        "v": "N31",
+        "name": "Unnamed Road",
+        "highway": "residential",
+        "length_m": 99.0,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842944,
+            19.01111
+          ],
+          [
+            72.843542,
+            19.012015
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R52",
+        "u": "N28",
+        "v": "N32",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 118.6,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842163,
+            19.012122
+          ],
+          [
+            72.841911,
+            19.010954
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R53",
+        "u": "N29",
+        "v": "N38",
+        "name": "Dadasaheb Phalke Marg",
+        "highway": "tertiary",
+        "length_m": 132.6,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843036,
+            19.010064
+          ],
+          [
+            72.843185,
+            19.010237
+          ],
+          [
+            72.843216,
+            19.010259
+          ],
+          [
+            72.843266,
+            19.010256
+          ],
+          [
+            72.843715,
+            19.010016
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R54",
+        "u": "N30",
+        "v": "N31",
+        "name": "Unnamed Road",
+        "highway": "residential",
+        "length_m": 88.4,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842617,
+            19.010327
+          ],
+          [
+            72.843036,
+            19.010064
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R55",
+        "u": "N31",
+        "v": "N33",
+        "name": "Unnamed Road",
+        "highway": "residential",
+        "length_m": 52.9,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842163,
+            19.012122
+          ],
+          [
+            72.842841,
+            19.012017
+          ],
+          [
+            72.843158,
+            19.011992
+          ],
+          [
+            72.843542,
+            19.012015
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R56",
+        "u": "N32",
+        "v": "N38",
+        "name": "Shankar Abaji Palav Marg",
+        "highway": "residential",
+        "length_m": 146.1,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843542,
+            19.012015
+          ],
+          [
+            72.843654,
+            19.012186
+          ],
+          [
+            72.844129,
+            19.012906
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R57",
+        "u": "N32",
+        "v": "N39",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 116.8,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843011,
+            19.011048
+          ],
+          [
+            72.842969,
+            19.010985
+          ],
+          [
+            72.842951,
+            19.010828
+          ],
+          [
+            72.842799,
+            19.010597
+          ],
+          [
+            72.842617,
+            19.010327
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R58",
+        "u": "N33",
+        "v": "N34",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 91.4,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844149,
+            19.012682
+          ],
+          [
+            72.844051,
+            19.012534
+          ],
+          [
+            72.84367,
+            19.011961
+          ],
+          [
+            72.843054,
+            19.011112
+          ],
+          [
+            72.843011,
+            19.011048
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R59",
+        "u": "N34",
+        "v": "N42",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 217.0,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.845015,
+            19.011992
+          ],
+          [
+            72.844758,
+            19.011599
+          ],
+          [
+            72.84459,
+            19.011345
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R60",
+        "u": "N35",
+        "v": "N36",
+        "name": "S M Jadhav Road (Road No 2)",
+        "highway": "residential",
+        "length_m": 84.4,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844149,
+            19.012682
+          ],
+          [
+            72.844051,
+            19.012534
+          ],
+          [
+            72.845015,
+            19.011992
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R61",
+        "u": "N36",
+        "v": "N42",
+        "name": "S S Wagh Road (Morbaugh Road)",
+        "highway": "residential",
+        "length_m": 137.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.842475,
+            19.013576
+          ],
+          [
+            72.84238,
+            19.013162
+          ],
+          [
+            72.842348,
+            19.013022
+          ],
+          [
+            72.842193,
+            19.01227
+          ],
+          [
+            72.842163,
+            19.012122
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R62",
+        "u": "N38",
+        "v": "N40",
+        "name": "Dadasaheb Phalke Marg",
+        "highway": "tertiary",
+        "length_m": 164.9,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.844129,
+            19.012906
+          ],
+          [
+            72.844324,
+            19.013261
+          ],
+          [
+            72.844475,
+            19.01349
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R63",
+        "u": "N39",
+        "v": "N41",
+        "name": "Dr Babasaheb Ambedkar Marg (Vincent Road)",
+        "highway": "trunk",
+        "length_m": 74.4,
+        "is_main": true
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.843984,
+            19.01377
+          ],
+          [
+            72.844475,
+            19.01349
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R64",
+        "u": "N41",
+        "v": "N43",
+        "name": "Unnamed Road",
+        "highway": "residential",
+        "length_m": 60.3,
+        "is_main": false
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            72.837707,
+            19.006455
+          ],
+          [
+            72.838085,
+            19.006263
+          ],
+          [
+            72.837671,
+            19.005501
+          ],
+          [
+            72.837596,
+            19.005362
+          ],
+          [
+            72.837579,
+            19.005309
+          ],
+          [
+            72.837585,
+            19.005239
+          ],
+          [
+            72.837612,
+            19.005219
+          ],
+          [
+            72.837862,
+            19.005149
+          ],
+          [
+            72.83785,
+            19.005008
+          ]
+        ]
+      },
+      "properties": {
+        "feature_type": "road",
+        "id": "R65",
+        "u": "N44",
+        "v": "N45",
+        "name": "Unnamed Road",
+        "highway": "residential",
+        "length_m": 218.2,
+        "is_main": false
+      }
+    }
+  ]
+}

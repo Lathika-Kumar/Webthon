@@ -1,96 +1,180 @@
-"""Builds a SWMM input file for a scenario, runs it and explains the result."""
-import tempfile, threading
+"""Builds a SWMM input file from saved Hindmata road/elevation data, runs it and explains the result."""
+import json
+import tempfile
+import threading
 from functools import lru_cache
 from pathlib import Path
 from pyswmm import Simulation, Nodes
 import config as c
 
 LOCK = threading.Lock()  # SWMM allows one simulation at a time per process
-node = lambda r, col: f"J{r}{col}"
+DATA_FILE = Path(__file__).parent / "data" / "area.geojson"
 
-def network():
-    nodes = {node(r, k): {"ground": c.TOP_GROUND_M - r * c.ROW_FALL_M - k * c.COL_FALL_M,
-                          "pos": [c.ORIGIN[0] - r * c.STEP_LAT, c.ORIGIN[1] + k * c.STEP_LON]}
-             for r in range(c.ROWS) for k in range(c.COLS)}
+
+@lru_cache(maxsize=1)
+def load_area():
+    """Load offline road and junction data from backend/data/area.geojson."""
+    raw = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    meta = raw["metadata"]
+    nodes = {}
     pipes = {}
-    for k in range(c.COLS):                      # north-south side drains
-        for r in range(c.ROWS - 1):
-            pipes[f"C{r}{k}"] = (node(r, k), node(r + 1, k), c.PIPE_DIAMETER_M)
-    for r in range(c.ROWS - 1):                  # cross drains
-        for k in range(c.COLS - 1):
-            pipes[f"R{r}{k}"] = (node(r, k), node(r, k + 1), c.PIPE_DIAMETER_M)
-    for k in range(c.COLS - 1):                  # main drain along the low side
-        pipes[f"M{k}"] = (node(c.ROWS - 1, k), node(c.ROWS - 1, k + 1), c.MAIN_DIAMETER_M)
-    pipes["OUT"] = (node(c.ROWS - 1, c.COLS - 1), "SEA", c.MAIN_DIAMETER_M)
-    return nodes, pipes
+    for feat in raw["features"]:
+        p = feat["properties"]
+        if p["feature_type"] == "junction":
+            lon, lat = feat["geometry"]["coordinates"]
+            nodes[p["id"]] = {"ground": float(p["ground_m"]), "pos": [lat, lon]}
+        elif p["feature_type"] == "road":
+            pipes[p["id"]] = {
+                "u": p["u"],
+                "v": p["v"],
+                "name": p["name"],
+                "highway": p["highway"],
+                "length_m": float(p["length_m"]),
+                "diam": c.MAIN_DIAMETER_M if p.get("is_main") else c.PIPE_DIAMETER_M,
+                "coords": feat["geometry"]["coordinates"],  # [[lon, lat], ...]
+            }
+    outfall = meta["outfall_node"]
+    # Pick up to SILTED_COUNT main/central named roads as assumed silted drains
+    candidates = sorted(
+        pipes.items(),
+        key=lambda kv: (not kv[1]["diam"] == c.MAIN_DIAMETER_M, kv[1]["name"] == "Unnamed Road", kv[0]),
+    )
+    silted = [pid for pid, _ in candidates[: c.SILTED_COUNT]]
+    return meta, nodes, pipes, outfall, silted
 
-def inp_text(rain, tide, blocks):
-    nodes, pipes = network()
+
+def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
+    _, nodes, pipes, outfall, _ = load_area()
     low = min(n["ground"] for n in nodes.values()) - c.DRAIN_DEPTH_M
+    tide_msl = tide_cd + c.CD_TO_MSL_OFFSET_M
     end = c.STORM_HOURS + 1
-    L = ["[OPTIONS]", "FLOW_UNITS CMS", "INFILTRATION HORTON", "FLOW_ROUTING DYNWAVE",
-         "START_DATE 01/01/2026", "START_TIME 00:00:00", "END_DATE 01/01/2026",
-         f"END_TIME {end:02d}:00:00", "REPORT_STEP 00:05:00", "WET_STEP 00:01:00",
-         "DRY_STEP 00:05:00", "ROUTING_STEP 5", "ALLOW_PONDING NO",
-         "[RAINGAGES]", "G INTENSITY 0:05 1.0 TIMESERIES T",
-         "[TIMESERIES]", f"T 0:00 {rain}", f"T {c.STORM_HOURS}:00 0",
-         "[SUBCATCHMENTS]"]
+
+    L = [
+        "[OPTIONS]",
+        "FLOW_UNITS CMS",
+        "INFILTRATION HORTON",
+        "FLOW_ROUTING DYNWAVE",
+        "START_DATE 01/01/2026",
+        "START_TIME 00:00:00",
+        "END_DATE 01/01/2026",
+        f"END_TIME {end:02d}:00:00",
+        "REPORT_STEP 00:05:00",
+        "WET_STEP 00:01:00",
+        "DRY_STEP 00:05:00",
+        "ROUTING_STEP 10",
+        "ALLOW_PONDING NO",
+        "[RAINGAGES]",
+        "G INTENSITY 0:05 1.0 TIMESERIES T",
+        "[TIMESERIES]",
+        f"T 0:00 {rain}",
+        f"T {c.STORM_HOURS}:00 0",
+        "[SUBCATCHMENTS]",
+    ]
     L += [f"S{n} G {n} {c.CATCHMENT_HA} {c.IMPERVIOUS_PCT} 120 1 0" for n in nodes]
     L += ["[SUBAREAS]"] + [f"S{n} 0.015 0.1 1 3 25 OUTLET" for n in nodes]
     L += ["[INFILTRATION]"] + [f"S{n} 50 5 4 7 0" for n in nodes]
-    L += ["[JUNCTIONS]"] + [f"{n} {v['ground'] - c.DRAIN_DEPTH_M:.2f} {c.DRAIN_DEPTH_M} 0 0 0"
-                            for n, v in nodes.items()]
-    L += ["[OUTFALLS]", f"SEA {low - 0.3:.2f} FIXED {tide} NO", "[CONDUITS]"]
-    L += [f"{p} {a} {b} {c.PIPE_LENGTH_M} 0.013 0 0" for p, (a, b, _) in pipes.items()]
-    L += ["[XSECTIONS]"]
-    for p, (_, _, d) in pipes.items():
-        # A blocked pipe keeps only part of its diameter.
-        d_eff = d * (1 - 0.8 * blocks.get(p, 0) / 100)
-        L.append(f"{p} CIRCULAR {d_eff:.3f} 0 0 0 1")
+    L += ["[JUNCTIONS]"] + [
+        f"{n} {v['ground'] - c.DRAIN_DEPTH_M:.2f} {c.DRAIN_DEPTH_M} 0 0 0"
+        for n, v in nodes.items()
+    ]
+    L += [
+        "[OUTFALLS]",
+        f"SEA {low - 0.3:.2f} FIXED {tide_msl:.2f} NO",
+        "[CONDUITS]",
+    ]
+    L += [
+        f"{pid} {p['u']} {p['v']} {p['length_m']:.1f} 0.013 0 0"
+        for pid, p in pipes.items()
+    ]
+    L += [f"OUT {outfall} SEA {c.OUTFALL_LENGTH_M:.1f} 0.013 0 0", "[XSECTIONS]"]
+    for pid, p in pipes.items():
+        d_eff = p["diam"] * (1 - 0.8 * blocks.get(pid, 0) / 100)
+        L.append(f"{pid} CIRCULAR {d_eff:.3f} 0 0 0 1")
+    L.append(f"OUT CIRCULAR {c.MAIN_DIAMETER_M:.3f} 0 0 0 1")
     return "\n".join(L) + "\n"
 
+
 @lru_cache(maxsize=512)
-def _run(rain, tide, blocks):
+def _run(rain: int, tide_cd: float, blocks: tuple[tuple[str, int], ...]) -> dict[str, float]:
     with LOCK, tempfile.TemporaryDirectory() as d:
         f = Path(d) / "m.inp"
-        f.write_text(inp_text(rain, tide, dict(blocks)))
+        f.write_text(inp_text(rain, tide_cd, dict(blocks)), encoding="utf-8")
         with Simulation(str(f)) as sim:
             for _ in sim:
                 pass
-            # flooding_volume: water that spilled onto the street, in m3
-            return {n.nodeid: n.statistics["flooding_volume"] for n in Nodes(sim) if n.nodeid != "SEA"}
+            return {
+                n.nodeid: n.statistics["flooding_volume"]
+                for n in Nodes(sim)
+                if n.nodeid != "SEA"
+            }
 
-def run(rain, tide, blocks):
-    return dict(_run(rain, tide, tuple(sorted(blocks.items()))))
 
-def severity(m3):
+def run(rain: int, tide_cd: float, blocks: dict[str, int]) -> dict[str, float]:
+    return dict(_run(rain, tide_cd, tuple(sorted(blocks.items()))))
+
+
+def severity(m3: float) -> str:
     return "Severe" if m3 > 500 else "High" if m3 > 150 else "Moderate" if m3 > 20 else "Low"
 
-def simulate(rain, tide, blockage):
-    nodes, pipes = network()
-    blocks = {p: blockage for p in c.SILTED}
+
+def simulate(rain: int, tide: float, blockage: int) -> dict:
+    meta, _, pipes, _, silted = load_area()
+    blocks = {p: blockage for p in silted}
     flood = run(rain, tide, blocks)
     total = sum(flood.values())
-    # Causes: remove one factor at a time and see how much flooding disappears.
-    without = {"Blocked drains": run(rain, tide, {}),
-               "High tide": run(rain, 0.0, blocks),
-               "Heavy rainfall": run(min(rain, 25), tide, blocks)}
+
+    without = {
+        "Blocked drains": run(rain, tide, {}),
+        "High tide": run(rain, 0.0, blocks),
+        "Heavy rainfall": run(min(rain, 25), tide, blocks),
+    }
+
     roads = []
-    for p, (a, b, _) in pipes.items():
-        if b == "SEA":
-            continue
-        worst = max((a, b), key=lambda n: flood[n])
-        v = flood[worst]
-        drop = {k: v - w[worst] for k, w in without.items()}
+    for pid, p in pipes.items():
+        u, v = p["u"], p["v"]
+        worst = max((u, v), key=lambda n: flood[n])
+        vol = flood[worst]
+        drop = {k: vol - w[worst] for k, w in without.items()}
         cause = max(drop, key=drop.get)
         if drop[cause] <= 1:
             cause = "Drain capacity"
-        roads.append({"id": p, "path": [nodes[a]["pos"], nodes[b]["pos"]], "volume": round(v),
-                      "severity": severity(v), "cause": cause if v > 20 else None})
+        coords = p["coords"]
+        mid = coords[len(coords) // 2]
+        roads.append({
+            "id": pid,
+            "name": p["name"],
+            "highway": p["highway"],
+            "coords": coords,       # [[lon, lat], ...] for MapLibre GeoJSON
+            "center": mid,          # [lon, lat] for flyTo
+            "volume": round(vol),
+            "severity": severity(vol),
+            "cause": cause if vol > 20 else None,
+        })
+
     priority = []
-    for p in c.SILTED:
+    for pid in silted:
         if blockage:
-            saved = total - sum(run(rain, tide, {k: v for k, v in blocks.items() if k != p}).values())
-            priority.append({"drain": p, "saved": round(saved)})
+            saved = total - sum(
+                run(rain, tide, {k: val for k, val in blocks.items() if k != pid}).values()
+            )
+            priority.append({
+                "drain": pid,
+                "name": pipes[pid]["name"],
+                "saved": round(saved),
+            })
     priority.sort(key=lambda x: -x["saved"])
-    return {"total": round(total), "roads": roads, "priority": priority}
+
+    return {
+        "total": round(total),
+        "roads": roads,
+        "priority": priority,
+        "meta": {
+            "area_name": meta["area_name"],
+            "center": meta["center"],
+            "elevation_source": meta["elevation_source"],
+            "elevation_datum": meta["elevation_datum"],
+            "tide_datum": meta["tide_datum"],
+            "tide_msl_m": round(tide + c.CD_TO_MSL_OFFSET_M, 2),
+            "cd_to_msl_offset_m": c.CD_TO_MSL_OFFSET_M,
+        },
+    }
