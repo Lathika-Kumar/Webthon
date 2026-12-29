@@ -78,6 +78,17 @@ def test_surrogate_predict_fast_and_missing_fallback(monkeypatch, tmp_path):
     model.load_surrogate.cache_clear()
 
 
+def test_predict_fast_shows_zero_only_when_swmm_confirms_zero():
+    # At rain=0, blockage=80: raw RF predicts >0, SWMM confirms 0 -> AI returns 0
+    z = model.predict_fast(0, 2.0, 80)
+    assert z["total"] == 0
+    assert z["zero_confirmed_by_swmm"] is True
+    # At rain=15, blockage=80: SWMM > 0 -> AI estimate is NOT clamped to 0
+    nz = model.predict_fast(15, 2.0, 80)
+    assert nz["total"] > 0
+    assert nz["zero_confirmed_by_swmm"] is False
+
+
 def test_cleaning_plan_step_by_step_and_early_stop():
     res = model.cleaning_plan(90, 2.0, 80)
     assert 1 <= len(res["steps"]) <= 3

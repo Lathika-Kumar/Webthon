@@ -305,13 +305,26 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
 
 
 def predict_fast(rain: int, tide: float, blockage: int) -> dict:
-    """Fast Random Forest surrogate prediction. Returns {available: False} if model file is missing."""
+    """Fast Random Forest surrogate prediction. Returns {available: False} if model file is missing.
+    When rain is low (<= 25 mm/h), confirms against SWMM and returns 0 only if SWMM confirms 0.
+    """
     bundle = load_surrogate()
     if bundle is None:
         return {"available": False}
     _, _, pipes, _ = load_area()
-    preds = bundle["model"].predict([[rain, tide, blockage]])[0]
-    flood = {nid: max(0.0, float(val)) for nid, val in zip(bundle["node_ids"], preds)}
+    zero_confirmed = False
+    if rain <= 25:
+        blocks = {pid: blockage for pid in pipes} if blockage > 0 else {}
+        swmm_flood = run(rain, tide, blocks)
+        if sum(swmm_flood.values()) == 0:
+            flood = {nid: 0.0 for nid in bundle["node_ids"]}
+            zero_confirmed = True
+        else:
+            preds = bundle["model"].predict([[rain, tide, blockage]])[0]
+            flood = {nid: max(0.0, float(val)) for nid, val in zip(bundle["node_ids"], preds)}
+    else:
+        preds = bundle["model"].predict([[rain, tide, blockage]])[0]
+        flood = {nid: max(0.0, float(val)) for nid, val in zip(bundle["node_ids"], preds)}
     total = sum(flood.values())
     roads = []
     for pid, p in pipes.items():
@@ -332,6 +345,7 @@ def predict_fast(rain: int, tide: float, blockage: int) -> dict:
     return {
         "available": True,
         "source": "ai_estimate",
+        "zero_confirmed_by_swmm": zero_confirmed,
         "total": round(total),
         "roads": roads,
     }

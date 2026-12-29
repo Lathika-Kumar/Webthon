@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import './style.css'
+import { buildReportData, downloadReportPdf, formatWhatsAppSummary } from './report.js'
 
 const COLORS = {
   Low: '#2e9e5b',
@@ -229,6 +230,8 @@ function App() {
   const [compareOpen, setCompareOpen] = useState(false)
   const [compareData, setCompareData] = useState(null)
   const [compareLoading, setCompareLoading] = useState(false)
+  const [report, setReport] = useState(null)
+  const [copiedSummary, setCopiedSummary] = useState(false)
   const [error, setError] = useState('')
   const mapContainerRef = useRef(null)
   const mapRef = useRef(null)
@@ -298,6 +301,7 @@ function App() {
       pitch: 52,
       bearing: -20,
       antialias: true,
+      preserveDrawingBuffer: true,
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
 
@@ -470,6 +474,40 @@ function App() {
           setCompareLoading(false)
         })
     }
+  }
+
+  const handleGenerateReport = () => {
+    const map = mapRef.current
+    let mapSnapshot = null
+    if (map) {
+      try {
+        map.triggerRepaint()
+        mapSnapshot = map.getCanvas().toDataURL('image/png')
+      } catch {
+        mapSnapshot = null
+      }
+    }
+    const r = buildReportData({
+      isForecast,
+      s,
+      data,
+      plan,
+      forecastData,
+      currentFrame,
+      groupedAlerts,
+      mapSnapshot,
+    })
+    setCopiedSummary(false)
+    setReport(r)
+  }
+
+  const handleCopySummary = () => {
+    if (!report) return
+    const text = formatWhatsAppSummary(report)
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedSummary(true)
+      setTimeout(() => setCopiedSummary(false), 2000)
+    }).catch(() => {})
   }
 
   const flyToRoad = (road) => {
@@ -720,6 +758,20 @@ function App() {
         )}
 
         {metaToShow && (
+          <div style={{ marginTop: 10 }}>
+            <button
+              type="button"
+              className="pill-btn active"
+              style={{ width: '100%' }}
+              disabled={isForecast ? forecastLoading : loading}
+              onClick={handleGenerateReport}
+            >
+              Generate report
+            </button>
+          </div>
+        )}
+
+        {metaToShow && (
           <details className="model-details">
             <summary>Model details</summary>
             <div style={{ marginTop: 6, lineHeight: 1.45 }}>
@@ -962,6 +1014,92 @@ function App() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {report && (
+        <div className="glass-panel report-modal">
+          <div className="plan-header">
+            <div>
+              <b style={{ fontSize: 15 }}>FloodTwin AI — Scenario Report</b>
+              <div className="note" style={{ margin: '2px 0 0' }}>Generated: {report.generatedAt}</div>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button type="button" className="pill-btn" onClick={handleCopySummary}>
+                {copiedSummary ? 'Copied!' : 'Copy summary'}
+              </button>
+              <button type="button" className="pill-btn active" onClick={() => downloadReportPdf(report)}>
+                Download PDF
+              </button>
+              <button type="button" className="pill-btn" onClick={() => setReport(null)}>
+                Close
+              </button>
+            </div>
+          </div>
+
+          <div style={{ marginTop: 6 }}><b>Mode:</b> {report.modeLabel}</div>
+          <div className="note" style={{ margin: '2px 0 6px' }}>{report.scenarioLine}</div>
+
+          {report.mapSnapshot && (
+            <img src={report.mapSnapshot} alt="Map snapshot" className="report-snapshot" />
+          )}
+
+          <h2>Flood Summary</h2>
+          <div>
+            Total modeled flooding: <b>{report.totalM3.toLocaleString()} m³</b> · Segments —{' '}
+            Severe: <b style={{ color: COLORS.Severe }}>{report.severityCounts.Severe}</b>,{' '}
+            High: <b style={{ color: COLORS.High }}>{report.severityCounts.High}</b>,{' '}
+            Moderate: <b style={{ color: COLORS.Moderate }}>{report.severityCounts.Moderate}</b>,{' '}
+            Low: <b style={{ color: COLORS.Low }}>{report.severityCounts.Low}</b>
+          </div>
+
+          <h2>Critical Streets ({report.alertCount} alerted streets)</h2>
+          {report.criticalStreets.length ? (
+            <ul>
+              {report.criticalStreets.map((st) => (
+                <li key={st.name}>
+                  <span style={{ color: COLORS[st.severity], fontWeight: 700 }}>{st.severity}</span>: {st.name} ·{' '}
+                  {st.m3_per_m.toFixed(2)} m³/m ({st.volume.toLocaleString()} m³)
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="note">All roads at Low modeled risk.</div>
+          )}
+
+          {report.cleaningSection && (
+            <>
+              <h2>{report.cleaningSection.title}</h2>
+              {report.cleaningSection.after_total !== null && (
+                <div style={{ marginBottom: 4 }}>
+                  Before: <b>{report.cleaningSection.before_total.toLocaleString()} m³</b> → After:{' '}
+                  <b>{report.cleaningSection.after_total.toLocaleString()} m³</b>{' '}
+                  (<b>-{report.cleaningSection.total_saved.toLocaleString()} m³</b>)
+                </div>
+              )}
+              <ol>
+                {report.cleaningSection.steps.map((st) => (
+                  <li key={st.step}>
+                    {st.label}: <b>-{st.saved.toLocaleString()} m³</b> modeled
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+
+          <h2>Assumptions &amp; Limitations</h2>
+          <ul>
+            {report.limitations.map((lim) => (
+              <li key={lim}>{lim}</li>
+            ))}
+          </ul>
+
+          <h2>Data Sources &amp; Licences</h2>
+          <ul>
+            {report.sources.map((src) => (
+              <li key={src}>{src}</li>
+            ))}
+          </ul>
         </div>
       )}
     </div>
