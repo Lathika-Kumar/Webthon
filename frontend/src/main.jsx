@@ -614,6 +614,7 @@ function App() {
       currentFrame,
       groupedAlerts,
       mapSnapshot,
+      mapView,
     })
     setCopiedSummary(false)
     setReport(r)
@@ -1189,7 +1190,14 @@ function App() {
           <div className="note" style={{ margin: '2px 0 6px' }}>{report.scenarioLine}</div>
 
           {report.mapSnapshot && (
-            <img src={report.mapSnapshot} alt="Map snapshot" className="report-snapshot" />
+            <>
+              <img src={report.mapSnapshot} alt="Map snapshot" className="report-snapshot" />
+              {report.imageryCredit && (
+                <div className="note" style={{ marginTop: -4, marginBottom: 8, fontSize: 10.5 }}>
+                  {report.imageryCredit}
+                </div>
+              )}
+            </>
           )}
 
           <h2>Flood Summary (Before Cleaning)</h2>

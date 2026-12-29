@@ -1,5 +1,8 @@
 import { jsPDF } from 'jspdf'
 
+export const ESRI_ATTRIBUTION =
+  'Powered by Esri | Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+
 export const DATA_SOURCES = [
   'OpenStreetMap road network via OSMnx — ODbL licence (48 junctions, 66 roads)',
   'FABDEM terrain (projects/sat-io/open-datasets/FABDEM) — CC BY-NC-SA 4.0, Hawker et al. (2022), DOI: 10.1088/1748-9326/ac4d4f',
@@ -24,6 +27,7 @@ export function buildReportData({
   currentFrame,
   groupedAlerts,
   mapSnapshot,
+  mapView = 'default',
 }) {
   const generatedAt = new Date().toLocaleString()
   const isSample = isForecast && forecastData?.source === 'sample'
@@ -49,6 +53,10 @@ export function buildReportData({
     : (data?.total ?? 0)
 
   const sources = [...DATA_SOURCES]
+  const imageryCredit = mapView === 'satellite' ? ESRI_ATTRIBUTION : null
+  if (imageryCredit) {
+    sources.push(`Esri World Imagery — ${imageryCredit}`)
+  }
   if (isForecast) {
     sources.push(
       isSample
@@ -95,6 +103,7 @@ export function buildReportData({
     cleaningSection,
     limitations: REQUIRED_LIMITATIONS,
     sources,
+    imageryCredit,
     mapSnapshot: mapSnapshot || null,
   }
 }
@@ -157,9 +166,14 @@ export function downloadReportPdf(report) {
   writeWrapped(report.scenarioLine, 9, false, 4.2)
 
   if (report.mapSnapshot) {
-    checkPage(82)
+    checkPage(report.imageryCredit ? 87 : 82)
     doc.addImage(report.mapSnapshot, 'PNG', margin, y, maxW, 78)
-    y += 83
+    y += 81
+    if (report.imageryCredit) {
+      writeWrapped(report.imageryCredit, 7.5, false, 3.4)
+    } else {
+      y += 2
+    }
   }
 
   writeWrapped('Flood Summary (Current Scenario, Before Cleaning)', 11.5, true, 5)

@@ -49,4 +49,20 @@ test('report current total, risk counts, and critical streets match simulation b
   assert.ok(wa.includes(`after cleaning: ${(140000).toLocaleString()} m³`))
   assert.ok(!wa.includes('m³/m'))
   assert.ok(wa.includes('relative modeled risk level'))
+  assert.equal(report.imageryCredit, null)
+  assert.ok(!report.sources.some((src) => src.includes('Esri World Imagery')))
+
+  const satReport = buildReportData({
+    isForecast: false,
+    s: { rain: 90, tide: 2, blockage: 80 },
+    data,
+    plan,
+    forecastData: null,
+    currentFrame: null,
+    groupedAlerts: data.roads,
+    mapSnapshot: 'data:image/png;base64,abc',
+    mapView: 'satellite',
+  })
+  assert.ok(satReport.imageryCredit?.includes('Powered by Esri'))
+  assert.ok(satReport.sources.some((src) => src.includes('Esri World Imagery')))
 })
