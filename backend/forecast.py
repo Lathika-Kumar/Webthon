@@ -237,9 +237,10 @@ def simulate_forecast(rain_data: dict, tide_cd: float, blockage: int) -> dict:
         nv = frames_node_vol[idx]
         frame_total = sum(nv.values())
         running_cum += frame_total
+        road_vols = model._allocate_road_volumes(nv, pipes)
         roads = []
         for pid, p in pipes.items():
-            vol = max(nv[p["u"]], nv[p["v"]])
+            vol = road_vols[pid]
             coords = p["coords"]
             roads.append({
                 "id": pid,

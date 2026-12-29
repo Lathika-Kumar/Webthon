@@ -231,6 +231,7 @@ function App() {
   const [compareData, setCompareData] = useState(null)
   const [compareLoading, setCompareLoading] = useState(false)
   const [report, setReport] = useState(null)
+  const [reportLoading, setReportLoading] = useState(false)
   const [copiedSummary, setCopiedSummary] = useState(false)
   const [error, setError] = useState('')
   const mapContainerRef = useRef(null)
@@ -301,7 +302,7 @@ function App() {
       pitch: 52,
       bearing: -20,
       antialias: true,
-      preserveDrawingBuffer: true,
+      canvasContextAttributes: { preserveDrawingBuffer: true },
     })
     map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right')
 
@@ -476,22 +477,71 @@ function App() {
     }
   }
 
-  const handleGenerateReport = () => {
-    const map = mapRef.current
-    let mapSnapshot = null
-    if (map) {
-      try {
-        map.triggerRepaint()
-        mapSnapshot = map.getCanvas().toDataURL('image/png')
-      } catch {
-        mapSnapshot = null
+  const captureMapSnapshot = () =>
+    new Promise((resolve) => {
+      const map = mapRef.current
+      if (!map) return resolve(null)
+      let done = false
+      const finish = () => {
+        if (done) return
+        done = true
+        try {
+          const canvas = map.getCanvas()
+          // Verify non-empty pixels before accepting the snapshot
+          const probe = document.createElement('canvas')
+          probe.width = 32
+          probe.height = 32
+          const ctx = probe.getContext('2d')
+          ctx.drawImage(canvas, 0, 0, 32, 32)
+          const pixels = ctx.getImageData(0, 0, 32, 32).data
+          let nonEmpty = false
+          const r0 = pixels[0]
+          const g0 = pixels[1]
+          const b0 = pixels[2]
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] > 0 && (pixels[i] !== r0 || pixels[i + 1] !== g0 || pixels[i + 2] !== b0)) {
+              nonEmpty = true
+              break
+            }
+          }
+          resolve(nonEmpty ? canvas.toDataURL('image/png') : null)
+        } catch {
+          resolve(null)
+        }
+      }
+      map.once('render', finish)
+      map.triggerRepaint()
+      setTimeout(finish, 800)
+    })
+
+  const handleGenerateReport = async () => {
+    setReportLoading(true)
+    let reportPlan = plan
+    if (!isForecast && s.blockage > 0 && !reportPlan) {
+      const key = `${s.rain}|${s.tide}|${s.blockage}`
+      const cached = planCacheRef.current.get(key)
+      if (cached) {
+        reportPlan = cached
+        setPlan(cached)
+      } else {
+        try {
+          const resp = await fetch('/api/plan?' + new URLSearchParams(s))
+          if (resp.ok) {
+            reportPlan = await resp.json()
+            planCacheRef.current.set(key, reportPlan)
+            setPlan(reportPlan)
+          }
+        } catch {
+          // Proceed without plan if backend call fails
+        }
       }
     }
+    const mapSnapshot = await captureMapSnapshot()
     const r = buildReportData({
       isForecast,
       s,
       data,
-      plan,
+      plan: reportPlan,
       forecastData,
       currentFrame,
       groupedAlerts,
@@ -499,6 +549,7 @@ function App() {
     })
     setCopiedSummary(false)
     setReport(r)
+    setReportLoading(false)
   }
 
   const handleCopySummary = () => {
@@ -763,10 +814,10 @@ function App() {
               type="button"
               className="pill-btn active"
               style={{ width: '100%' }}
-              disabled={isForecast ? forecastLoading : loading}
+              disabled={reportLoading || (isForecast ? forecastLoading : loading)}
               onClick={handleGenerateReport}
             >
-              Generate report
+              {reportLoading ? 'Preparing report (SWMM)…' : 'Generate report'}
             </button>
           </div>
         )}

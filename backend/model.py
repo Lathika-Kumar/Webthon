@@ -219,6 +219,25 @@ def severity(m3: float, length_m: float = 100.0) -> str:
     return "Low"
 
 
+def _allocate_road_volumes(flood: dict[str, float], pipes: dict) -> dict[str, float]:
+    """Split each junction's flood volume among its connected roads proportionally by length.
+    Guarantees sum(road_volumes) == sum(junction_flood_volumes) with no double counting.
+    """
+    node_len: dict[str, float] = {}
+    for p in pipes.values():
+        ln = max(float(p["length_m"]), 1.0)
+        node_len[p["u"]] = node_len.get(p["u"], 0.0) + ln
+        node_len[p["v"]] = node_len.get(p["v"], 0.0) + ln
+    road_vols: dict[str, float] = {}
+    for pid, p in pipes.items():
+        ln = max(float(p["length_m"]), 1.0)
+        u, v = p["u"], p["v"]
+        share_u = flood.get(u, 0.0) * (ln / node_len[u])
+        share_v = flood.get(v, 0.0) * (ln / node_len[v])
+        road_vols[pid] = share_u + share_v
+    return road_vols
+
+
 @lru_cache(maxsize=256)
 def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) -> dict:
     meta, _, pipes, _ = load_area()
@@ -232,13 +251,13 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
         "High tide": run(rain, 0.0, blocks),
         "Heavy rainfall": run(min(rain, 25), tide, blocks),
     }
+    road_vols = _allocate_road_volumes(flood, pipes)
+    without_vols = {k: _allocate_road_volumes(w, pipes) for k, w in without.items()}
 
     roads = []
     for pid, p in pipes.items():
-        u, v = p["u"], p["v"]
-        worst = max((u, v), key=lambda n: flood[n])
-        vol = flood[worst]
-        drop = {k: vol - w[worst] for k, w in without.items()}
+        vol = road_vols[pid]
+        drop = {k: vol - wv[pid] for k, wv in without_vols.items()}
         cause = max(drop, key=drop.get)
         if drop[cause] <= 1:
             cause = "Drain capacity"
@@ -326,9 +345,10 @@ def predict_fast(rain: int, tide: float, blockage: int) -> dict:
         preds = bundle["model"].predict([[rain, tide, blockage]])[0]
         flood = {nid: max(0.0, float(val)) for nid, val in zip(bundle["node_ids"], preds)}
     total = sum(flood.values())
+    road_vols = _allocate_road_volumes(flood, pipes)
     roads = []
     for pid, p in pipes.items():
-        vol = max(flood[p["u"]], flood[p["v"]])
+        vol = road_vols[pid]
         coords = p["coords"]
         roads.append({
             "id": pid,
@@ -393,9 +413,10 @@ def cleaning_plan(rain: int, tide: float, blockage: int, max_drains: int = 3) ->
             })
 
     final_flood = run(rain, tide, blocks)
+    road_vols = _allocate_road_volumes(final_flood, pipes)
     roads = []
     for pid, p in pipes.items():
-        vol = max(final_flood[p["u"]], final_flood[p["v"]])
+        vol = road_vols[pid]
         coords = p["coords"]
         roads.append({
             "id": pid,

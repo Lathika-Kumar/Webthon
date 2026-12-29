@@ -58,29 +58,17 @@ export function buildReportData({
 
   let cleaningSection = null
   if (!isForecast && plan && plan.steps?.length) {
+    const stepSum = plan.steps.reduce((acc, st) => acc + st.saved, 0)
     cleaningSection = {
       title: '3-drain cleaning plan (Step-by-step best choice, SWMM)',
       before_total: plan.before_total,
       after_total: plan.after_total,
-      total_saved: plan.total_saved,
+      total_saved: stepSum,
       steps: plan.steps.map((st) => ({
         step: st.step,
         label: `${st.name} (${st.drain})`,
         saved: st.saved,
         after_total: st.after_total,
-      })),
-    }
-  } else if (!isForecast && data?.priority?.length) {
-    cleaningSection = {
-      title: 'Top single-drain cleaning priorities (SWMM)',
-      before_total: data.total,
-      after_total: null,
-      total_saved: data.priority[0].saved,
-      steps: data.priority.map((p, idx) => ({
-        step: idx + 1,
-        label: `${p.name} (${p.drain})`,
-        saved: p.saved,
-        after_total: null,
       })),
     }
   }

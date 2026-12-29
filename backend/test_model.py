@@ -153,3 +153,26 @@ def test_drains_sized_by_rational_manning_and_severity_comparable():
     # Same volume on a longer road gives lower or equal severity
     assert model.severity(100, 50.0) == "High"      # 2.0 m3/m
     assert model.severity(100, 250.0) == "Low"      # 0.4 m3/m
+
+
+def test_road_volumes_sum_to_total_no_double_counting():
+    import forecast
+    res = model.simulate(90, 2.0, 80)
+    road_sum = sum(r["volume"] for r in res["roads"])
+    assert abs(road_sum - res["total"]) <= len(res["roads"])
+
+    pred = model.predict_fast(90, 2.0, 80)
+    pred_sum = sum(r["volume"] for r in pred["roads"])
+    assert abs(pred_sum - pred["total"]) <= len(pred["roads"])
+
+    fc = forecast.run_forecast(2.0, 40, use_sample=True)
+    peak_frame = fc["frames"][fc["peak"]["index"]]
+    fc_sum = sum(r["volume"] for r in peak_frame["roads"])
+    assert abs(fc_sum - peak_frame["total_m3"]) <= len(peak_frame["roads"])
+
+
+def test_cleaning_plan_step_savings_match_total_saved():
+    plan = model.cleaning_plan(90, 2.0, 80)
+    step_sum = sum(st["saved"] for st in plan["steps"])
+    assert abs(step_sum - plan["total_saved"]) <= len(plan["steps"])
+    assert abs(sum(r["volume"] for r in plan["roads"]) - plan["after_total"]) <= len(plan["roads"])
