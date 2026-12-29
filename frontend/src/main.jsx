@@ -86,7 +86,7 @@ function showRoadPopup(map, popupRef, lngLat, props) {
   const html = `
     <div style="min-width:210px">
       <div style="font-weight:700;margin-bottom:4px">${props.name}</div>
-      <div>Severity: <b style="color:${color}">${props.severity}</b> (${Number(props.m3PerM ?? props.m3_per_m ?? 0).toFixed(2)} m³/m)</div>
+      <div>Relative modeled risk: <b style="color:${color}">${props.severity}</b></div>
       <div style="margin-bottom:6px">Water volume: <b>${Number(props.volume).toLocaleString()} m³</b>${props.diamM || props.diam_m ? ` · Drain Ø ${(props.diamM ?? props.diam_m).toFixed(2)} m` : ''}</div>
       ${whatIfHtml}
     </div>
@@ -839,7 +839,7 @@ function App() {
                 </div>
               )}
               <div>
-                Severity metric: m³ per meter of road (&lt;0.5 Low, 0.5–1.5 Moderate, 1.5–3.0 High, ≥3.0 Severe).
+                Risk labels represent a relative modeled risk level normalized by road length.
               </div>
               <div>Note: BMC&apos;s holding tanks and dewatering pumps are not modelled.</div>
             </div>
@@ -1095,9 +1095,9 @@ function App() {
             <img src={report.mapSnapshot} alt="Map snapshot" className="report-snapshot" />
           )}
 
-          <h2>Flood Summary</h2>
+          <h2>Flood Summary (Before Cleaning)</h2>
           <div>
-            Total modeled flooding: <b>{report.totalM3.toLocaleString()} m³</b> · Segments —{' '}
+            Current modeled flooding: <b>{report.totalM3.toLocaleString()} m³</b> · Relative modeled risk level —{' '}
             Severe: <b style={{ color: COLORS.Severe }}>{report.severityCounts.Severe}</b>,{' '}
             High: <b style={{ color: COLORS.High }}>{report.severityCounts.High}</b>,{' '}
             Moderate: <b style={{ color: COLORS.Moderate }}>{report.severityCounts.Moderate}</b>,{' '}
@@ -1110,12 +1110,12 @@ function App() {
               {report.criticalStreets.map((st) => (
                 <li key={st.name}>
                   <span style={{ color: COLORS[st.severity], fontWeight: 700 }}>{st.severity}</span>: {st.name} ·{' '}
-                  {st.m3_per_m.toFixed(2)} m³/m ({st.volume.toLocaleString()} m³)
+                  {st.volume.toLocaleString()} m³
                 </li>
               ))}
             </ul>
           ) : (
-            <div className="note">All roads at Low modeled risk.</div>
+            <div className="note">All roads at Low relative modeled risk level.</div>
           )}
 
           {report.cleaningSection && (
@@ -1123,7 +1123,7 @@ function App() {
               <h2>{report.cleaningSection.title}</h2>
               {report.cleaningSection.after_total !== null && (
                 <div style={{ marginBottom: 4 }}>
-                  Before: <b>{report.cleaningSection.before_total.toLocaleString()} m³</b> → After:{' '}
+                  Before cleaning: <b>{report.cleaningSection.before_total.toLocaleString()} m³</b> → After cleaning:{' '}
                   <b>{report.cleaningSection.after_total.toLocaleString()} m³</b>{' '}
                   (<b>-{report.cleaningSection.total_saved.toLocaleString()} m³</b>)
                 </div>

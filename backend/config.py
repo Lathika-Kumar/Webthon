@@ -35,13 +35,7 @@ IMPERVIOUS_PCT = 90             # ASSUMED dense urban imperviousness in Dadar Ea
 STORM_HOURS = 2
 DRAIN_HOURS = 2                 # Extra drain-out period after storm ends (Manual & Forecast)
 
-# Comparable road flood severity thresholds in m3 per meter of road length (m3/m)
-# Equivalent to average ponding depth on an assumed 10 m wide urban road:
-#   < 0.5 m3/m  (< 5 cm)   -> Low
-#   0.5-1.5     (5-15 cm)  -> Moderate
-#   1.5-3.0     (15-30 cm) -> High
-#   >= 3.0      (>= 30 cm) -> Severe
-ASSUMED_ROAD_WIDTH_M = 10.0
+# Relative modeled risk level thresholds (internal volume-per-length classification; thresholds unchanged)
 SEV_MODERATE_M3_PER_M = 0.5
 SEV_HIGH_M3_PER_M = 1.5
 SEV_SEVERE_M3_PER_M = 3.0

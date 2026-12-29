@@ -27,7 +27,8 @@ export function buildReportData({
 }) {
   const generatedAt = new Date().toLocaleString()
   const isSample = isForecast && forecastData?.source === 'sample'
-  const roads = isForecast ? (currentFrame?.roads || []) : (plan?.roads || data?.roads || [])
+  // Always use the scenario BEFORE cleaning for current flooding, risk counts, and critical streets
+  const roads = isForecast ? (currentFrame?.roads || []) : (data?.roads || [])
   const severityCounts = { Low: 0, Moderate: 0, High: 0, Severe: 0 }
   for (const r of roads) {
     severityCounts[r.severity] = (severityCounts[r.severity] || 0) + 1
@@ -45,7 +46,7 @@ export function buildReportData({
 
   const totalM3 = isForecast && currentFrame
     ? currentFrame.total_m3
-    : (plan ? plan.after_total : (data?.total ?? 0))
+    : (data?.total ?? 0)
 
   const sources = [...DATA_SOURCES]
   if (isForecast) {
@@ -90,7 +91,6 @@ export function buildReportData({
       name: r.name,
       severity: r.severity,
       volume: r.volume,
-      m3_per_m: r.m3_per_m ?? 0,
     })),
     cleaningSection,
     limitations: REQUIRED_LIMITATIONS,
@@ -107,7 +107,7 @@ export function formatWhatsAppSummary(report) {
   lines.push('')
   lines.push(`*What:* ${report.modeLabel}`)
   lines.push(`${report.scenarioLine}`)
-  lines.push(`Modeled flooding: *${report.totalM3.toLocaleString()} m³* (${report.severityCounts.Severe} Severe, ${report.severityCounts.High} High, ${report.severityCounts.Moderate} Moderate road segments)`)
+  lines.push(`Current modeled flooding: *${report.totalM3.toLocaleString()} m³* (${report.severityCounts.Severe} Severe, ${report.severityCounts.High} High, ${report.severityCounts.Moderate} Moderate road segments — relative modeled risk level)`)
   if (report.criticalStreets.length) {
     const topNames = report.criticalStreets.slice(0, 3).map((st) => `${st.name} (${st.severity}, ${st.volume.toLocaleString()} m³)`).join('; ')
     lines.push(`*Where:* ${topNames}`)
@@ -117,7 +117,7 @@ export function formatWhatsAppSummary(report) {
   if (report.cleaningSection?.steps?.length) {
     const actionText = report.cleaningSection.steps.slice(0, 3).map((st) => `${st.step}. ${st.label}`).join(', ')
     lines.push(`*Action:* Clean ${actionText}`)
-    lines.push(`*Expected reduction:* ${report.cleaningSection.total_saved.toLocaleString()} m³ less modeled flooding`)
+    lines.push(`*Expected reduction:* ${report.cleaningSection.total_saved.toLocaleString()} m³ less modeled flooding (after cleaning: ${report.cleaningSection.after_total.toLocaleString()} m³)`)
   } else if (report.isForecast) {
     lines.push(`*Action:* Switch to Manual mode to run the SWMM drain cleaning plan.`)
   } else {
@@ -162,9 +162,9 @@ export function downloadReportPdf(report) {
     y += 83
   }
 
-  writeWrapped('Flood Summary', 11.5, true, 5)
+  writeWrapped('Flood Summary (Current Scenario, Before Cleaning)', 11.5, true, 5)
   writeWrapped(
-    `Total modeled flooding: ${report.totalM3.toLocaleString()} m³ | Segments — Severe: ${report.severityCounts.Severe}, High: ${report.severityCounts.High}, Moderate: ${report.severityCounts.Moderate}, Low: ${report.severityCounts.Low}`,
+    `Current modeled flooding: ${report.totalM3.toLocaleString()} m³ | Relative modeled risk level — Severe: ${report.severityCounts.Severe}, High: ${report.severityCounts.High}, Moderate: ${report.severityCounts.Moderate}, Low: ${report.severityCounts.Low}`,
     9.2,
     false,
     4.5,
@@ -176,17 +176,17 @@ export function downloadReportPdf(report) {
   writeWrapped(`Critical Streets (${report.alertCount} alerted streets)`, 11.5, true, 5)
   if (report.criticalStreets.length) {
     for (const st of report.criticalStreets) {
-      writeWrapped(`- ${st.name}: ${st.severity} (${st.m3_per_m.toFixed(2)} m³/m, ${st.volume.toLocaleString()} m³)`, 9, false, 4.2)
+      writeWrapped(`- ${st.name}: ${st.severity} (${st.volume.toLocaleString()} m³)`, 9, false, 4.2)
     }
   } else {
-    writeWrapped('All roads at Low modeled risk.', 9, false, 4.2)
+    writeWrapped('All roads at Low relative modeled risk level.', 9, false, 4.2)
   }
 
   if (report.cleaningSection) {
     writeWrapped(report.cleaningSection.title, 11.5, true, 5)
     if (report.cleaningSection.after_total !== null) {
       writeWrapped(
-        `Before: ${report.cleaningSection.before_total.toLocaleString()} m³ -> After: ${report.cleaningSection.after_total.toLocaleString()} m³ (-${report.cleaningSection.total_saved.toLocaleString()} m³)`,
+        `Before cleaning: ${report.cleaningSection.before_total.toLocaleString()} m³ -> After cleaning: ${report.cleaningSection.after_total.toLocaleString()} m³ (-${report.cleaningSection.total_saved.toLocaleString()} m³)`,
         9.2,
         false,
         4.5,

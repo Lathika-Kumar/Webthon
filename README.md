@@ -11,11 +11,7 @@ Interactive 3D urban flood digital twin for **Hindmata, Dadar East, Mumbai** (`1
 ## Hydraulic Design & Severity Metric
 - **Full-duration rainfall:** Both **Manual** (2 h rain + 2 h drain-out) and **Forecast** (3 h Open-Meteo/sample rain + 2 h drain-out) supply 15-minute rainfall steps to EPA SWMM `DYNWAVE`, so constant rain matches identically between both modes.
 - **Downhill routing & drain sizing:** Pipes are oriented by network distance to outfall `N44` (**0 trapped pits**; non-negative conduit slopes enforced via SWMM `inlet_off`). Pipe diameters—including the outfall—are computed via the **Rational Method + Manning's Equation** using **50 mm/h** design rainfall intensity from the **BRIMSTOWAD** (*Brihanmumbai Storm Water Disposal System*, MCGM/BMC) master plan (upgraded from legacy `25 mm/h`), `C = 0.90`, `n = 0.013`, and minimum `0.45 m` diameter (outfall **`2.45 m`** for `100.8 ha`).
-- **Comparable severity metric:** Roads are classified by **flood volume per meter of road length (`m³/m`)** so short and long roads compare fairly (equivalent to average ponding depth on an assumed `10 m` wide road):
-  - **Low:** `< 0.5 m³/m` (`< 5 cm`)
-  - **Moderate:** `0.5 – 1.5 m³/m` (`5 – 15 cm`)
-  - **High:** `1.5 – 3.0 m³/m` (`15 – 30 cm`)
-  - **Severe:** `≥ 3.0 m³/m` (`≥ 30 cm`)
+- **Relative modeled risk level:** Roads are grouped into `Low`, `Moderate`, `High`, and `Severe` relative modeled risk levels normalized by road length so short and long roads are compared on the same basis.
 
 ## Run the backend
 ```powershell

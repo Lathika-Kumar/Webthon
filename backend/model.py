@@ -205,10 +205,7 @@ def run(rain: int, tide_cd: float, blocks: dict[str, int]) -> dict[str, float]:
 
 
 def severity(m3: float, length_m: float = 100.0) -> str:
-    """Classify flood severity using flood volume per meter of road length (m3/m).
-    Equivalent to average depth on a 10 m wide road:
-      < 0.5 m3/m (< 5 cm) Low | 0.5-1.5 Moderate | 1.5-3.0 High | >= 3.0 Severe.
-    """
+    """Classify relative modeled risk level normalized by road length (thresholds unchanged)."""
     per_m = m3 / max(float(length_m), 1.0)
     if per_m >= c.SEV_SEVERE_M3_PER_M:
         return "Severe"
