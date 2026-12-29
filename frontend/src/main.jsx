@@ -50,6 +50,8 @@ function toGeoJson(roads) {
         name: r.name,
         severity: r.severity,
         volume: r.volume,
+        m3PerM: r.m3_per_m ?? 0,
+        diamM: r.diam_m ?? 0,
         clearDrainsDrop: r.what_if?.clear_drains_drop ?? 0,
         zeroTideDrop: r.what_if?.zero_tide_drop ?? 0,
         rain25Drop: r.what_if?.rain_25_drop ?? 0,
@@ -83,8 +85,8 @@ function showRoadPopup(map, popupRef, lngLat, props) {
   const html = `
     <div style="min-width:210px">
       <div style="font-weight:700;margin-bottom:4px">${props.name}</div>
-      <div>Severity: <b style="color:${color}">${props.severity}</b></div>
-      <div style="margin-bottom:6px">Water volume: <b>${Number(props.volume).toLocaleString()} m³</b></div>
+      <div>Severity: <b style="color:${color}">${props.severity}</b> (${Number(props.m3PerM ?? props.m3_per_m ?? 0).toFixed(2)} m³/m)</div>
+      <div style="margin-bottom:6px">Water volume: <b>${Number(props.volume).toLocaleString()} m³</b>${props.diamM || props.diam_m ? ` · Drain Ø ${(props.diamM ?? props.diam_m).toFixed(2)} m` : ''}</div>
       ${whatIfHtml}
     </div>
   `
@@ -721,6 +723,14 @@ function App() {
                   SWMM continuity error: Runoff {metaToShow.continuity_error.runoff_pct}%, Routing {metaToShow.continuity_error.routing_pct}%.
                 </div>
               )}
+              {metaToShow.design_rainfall_mm_h && (
+                <div>
+                  Drain sizing: Rational + Manning at {metaToShow.design_rainfall_mm_h} mm/h (BRIMSTOWAD, MCGM/BMC). Outfall Ø {metaToShow.outfall_diam_m} m.
+                </div>
+              )}
+              <div>
+                Severity metric: m³ per meter of road (&lt;0.5 Low, 0.5–1.5 Moderate, 1.5–3.0 High, ≥3.0 Severe).
+              </div>
               <div>Note: BMC&apos;s holding tanks and dewatering pumps are not modelled.</div>
             </div>
           </details>

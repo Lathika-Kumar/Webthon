@@ -1,5 +1,6 @@
 """Builds a SWMM input file from saved Hindmata road/elevation data, runs it and explains the result."""
 import json
+import math
 import re
 import tempfile
 import threading
@@ -21,6 +22,46 @@ def load_surrogate():
         return None
     import joblib
     return joblib.load(SURROGATE_FILE)
+
+
+def _manning_diameter(area_ha: float, slope: float) -> float:
+    """Size circular pipe using Rational Method (Q = C*i*A) + Manning's full-flow equation."""
+    if area_ha <= 0:
+        return c.MIN_PIPE_DIAMETER_M
+    i_m_s = c.DESIGN_RAINFALL_MM_H / 3_600_000.0
+    a_m2 = area_ha * 10_000.0
+    q_cms = c.RUNOFF_COEFF * i_m_s * a_m2
+    s = max(c.ASSUMED_SLOPE_M_PER_M, float(slope))
+    d_raw = ((q_cms * c.MANNING_N * (4.0 ** (5.0 / 3.0))) / (math.pi * (s ** 0.5))) ** (3.0 / 8.0)
+    d_rounded = math.ceil(d_raw / c.PIPE_SIZE_STEP_M) * c.PIPE_SIZE_STEP_M
+    return round(max(c.MIN_PIPE_DIAMETER_M, d_rounded), 2)
+
+
+def _size_network(nodes: dict, pipes: dict, outfall: str) -> float:
+    """Accumulate upstream catchment area down the downhill DAG and size every pipe + outfall."""
+    out_edges = {n: [] for n in nodes}
+    for pid, p in pipes.items():
+        out_edges[p["u"]].append(pid)
+
+    area = {n: c.CATCHMENT_HA for n in nodes}
+    # Process nodes from highest ground/distance down to lowest (guaranteed acyclic)
+    order = sorted(nodes.keys(), key=lambda n: (nodes[n]["ground"], nodes[n]["dist"]), reverse=True)
+    for n in order:
+        outs = out_edges[n]
+        if not outs:
+            continue
+        share = area[n] / len(outs)
+        for pid in outs:
+            p = pipes[pid]
+            p["upstream_area_ha"] = round(share, 2)
+            slope = (nodes[p["u"]]["ground"] - nodes[p["v"]]["ground"]) / max(p["length_m"], 1.0)
+            p["diam"] = _manning_diameter(share, slope)
+            area[p["v"]] += share
+
+    total_area_ha = sum(c.CATCHMENT_HA for _ in nodes)
+    # Size outfall for total contributing area at design grade
+    outfall_diam = _manning_diameter(total_area_ha, c.ASSUMED_SLOPE_M_PER_M)
+    return outfall_diam
 
 
 @lru_cache(maxsize=1)
@@ -46,7 +87,8 @@ def load_area():
                 "name": p["name"],
                 "highway": p["highway"],
                 "length_m": float(p["length_m"]),
-                "diam": c.MAIN_DIAMETER_M if p.get("is_main") else c.PIPE_DIAMETER_M,
+                "diam": c.MIN_PIPE_DIAMETER_M,
+                "upstream_area_ha": c.CATCHMENT_HA,
                 "coords": feat["geometry"]["coordinates"],  # [[lon, lat], ...]
             }
     # Ensure every pipe is oriented downhill (higher ground/dist -> lower ground/dist)
@@ -67,13 +109,20 @@ def load_area():
                 mx, my = p["coords"][len(p["coords"]) // 2]
                 closest_name = min(named, key=lambda item: (item[1][0] - mx) ** 2 + (item[1][1] - my) ** 2)[0]
                 p["name"] = f"Lane near {closest_name}"
-    return meta, nodes, pipes, meta["outfall_node"]
+    outfall = meta["outfall_node"]
+    meta["outfall_diam_m"] = _size_network(nodes, pipes, outfall)
+    return meta, nodes, pipes, outfall
 
 
 def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
-    _, nodes, pipes, outfall = load_area()
+    meta, nodes, pipes, outfall = load_area()
+    outfall_diam = meta["outfall_diam_m"]
     tide_msl = tide_cd + c.CD_TO_MSL_OFFSET_M
-    end = c.STORM_HOURS + 1
+    end = c.STORM_HOURS + c.DRAIN_HOURS
+    step_min = 15
+    n_steps = (c.STORM_HOURS * 60) // step_min
+    ts_lines = [f"T {(i * step_min) // 60}:{(i * step_min) % 60:02d} {rain}" for i in range(n_steps)]
+    ts_lines.append(f"T {c.STORM_HOURS}:00 0")
 
     L = [
         "[OPTIONS]",
@@ -90,10 +139,9 @@ def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
         "ROUTING_STEP 15",
         "ALLOW_PONDING NO",
         "[RAINGAGES]",
-        "G INTENSITY 0:05 1.0 TIMESERIES T",
+        "G INTENSITY 0:15 1.0 TIMESERIES T",
         "[TIMESERIES]",
-        f"T 0:00 {rain}",
-        f"T {c.STORM_HOURS}:00 0",
+        *ts_lines,
         "[SUBCATCHMENTS]",
     ]
     L += [f"S{n} G {n} {c.CATCHMENT_HA} {c.IMPERVIOUS_PCT} 120 1 0" for n in nodes]
@@ -114,12 +162,12 @@ def inp_text(rain: int, tide_cd: float, blocks: dict[str, int]) -> str:
         inv_v = nodes[v]["ground"] - c.DRAIN_DEPTH_M
         # Keep conduit slope non-negative even if raw DEM has local bumps
         inlet_off = max(0.0, round(inv_v - inv_u, 2))
-        L.append(f"{pid} {u} {v} {p['length_m']:.1f} 0.013 {inlet_off:.2f} 0")
-    L += [f"OUT {outfall} SEA {c.OUTFALL_LENGTH_M:.1f} 0.013 0 0", "[XSECTIONS]"]
+        L.append(f"{pid} {u} {v} {p['length_m']:.1f} {c.MANNING_N} {inlet_off:.2f} 0")
+    L += [f"OUT {outfall} SEA {c.OUTFALL_LENGTH_M:.1f} {c.MANNING_N} 0 0", "[XSECTIONS]"]
     for pid, p in pipes.items():
         d_eff = p["diam"] * (1 - 0.8 * blocks.get(pid, 0) / 100)
         L.append(f"{pid} CIRCULAR {d_eff:.3f} 0 0 0 1")
-    L.append(f"OUT CIRCULAR {c.MAIN_DIAMETER_M:.3f} 0 0 0 1")
+    L.append(f"OUT CIRCULAR {outfall_diam:.3f} 0 0 0 1")
     return "\n".join(L) + "\n"
 
 
@@ -154,8 +202,19 @@ def run(rain: int, tide_cd: float, blocks: dict[str, int]) -> dict[str, float]:
     return dict(flood)
 
 
-def severity(m3: float) -> str:
-    return "Severe" if m3 > 500 else "High" if m3 > 150 else "Moderate" if m3 > 20 else "Low"
+def severity(m3: float, length_m: float = 100.0) -> str:
+    """Classify flood severity using flood volume per meter of road length (m3/m).
+    Equivalent to average depth on a 10 m wide road:
+      < 0.5 m3/m (< 5 cm) Low | 0.5-1.5 Moderate | 1.5-3.0 High | >= 3.0 Severe.
+    """
+    per_m = m3 / max(float(length_m), 1.0)
+    if per_m >= c.SEV_SEVERE_M3_PER_M:
+        return "Severe"
+    if per_m >= c.SEV_HIGH_M3_PER_M:
+        return "High"
+    if per_m >= c.SEV_MODERATE_M3_PER_M:
+        return "Moderate"
+    return "Low"
 
 
 @lru_cache(maxsize=256)
@@ -189,8 +248,11 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
             "highway": p["highway"],
             "coords": coords,       # [[lon, lat], ...] for MapLibre GeoJSON
             "center": mid,          # [lon, lat] for flyTo
+            "length_m": p["length_m"],
+            "diam_m": p["diam"],
             "volume": round(vol),
-            "severity": severity(vol),
+            "m3_per_m": round(vol / max(p["length_m"], 1.0), 2),
+            "severity": severity(vol, p["length_m"]),
             "cause": cause if vol > 20 else None,
             "what_if": {
                 "clear_drains_drop": round(drop["Blocked drains"]),
@@ -233,6 +295,8 @@ def simulate(rain: int, tide: float, blockage: int, clean: str | None = None) ->
             "tide_datum": meta["tide_datum"],
             "tide_msl_m": round(tide + c.CD_TO_MSL_OFFSET_M, 2),
             "cd_to_msl_offset_m": c.CD_TO_MSL_OFFSET_M,
+            "design_rainfall_mm_h": c.DESIGN_RAINFALL_MM_H,
+            "outfall_diam_m": meta["outfall_diam_m"],
             "continuity_error": continuity,
         },
     }
@@ -257,8 +321,11 @@ def predict_fast(rain: int, tide: float, blockage: int) -> dict:
             "highway": p["highway"],
             "coords": coords,
             "center": coords[len(coords) // 2],
+            "length_m": p["length_m"],
+            "diam_m": p["diam"],
             "volume": round(vol),
-            "severity": severity(vol),
+            "m3_per_m": round(vol / max(p["length_m"], 1.0), 2),
+            "severity": severity(vol, p["length_m"]),
         })
     return {
         "available": True,
@@ -320,8 +387,11 @@ def cleaning_plan(rain: int, tide: float, blockage: int, max_drains: int = 3) ->
             "highway": p["highway"],
             "coords": coords,
             "center": coords[len(coords) // 2],
+            "length_m": p["length_m"],
+            "diam_m": p["diam"],
             "volume": round(vol),
-            "severity": severity(vol),
+            "m3_per_m": round(vol / max(p["length_m"], 1.0), 2),
+            "severity": severity(vol, p["length_m"]),
         })
 
     return {

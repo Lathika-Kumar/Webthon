@@ -119,10 +119,11 @@ def get_rainfall_forecast(use_sample: bool = False) -> dict:
 
 def forecast_inp_text(rain_mm_h: list[float], tide_cd: float, blocks: dict[str, int], step_minutes: int = STEP_MINUTES) -> str:
     """Build a SWMM input file with time-varying rainfall plus drain-out tail."""
-    _, nodes, pipes, outfall = model.load_area()
+    meta, nodes, pipes, outfall = model.load_area()
+    outfall_diam = meta["outfall_diam_m"]
     tide_msl = tide_cd + c.CD_TO_MSL_OFFSET_M
     rain_hours = (len(rain_mm_h) * step_minutes) / 60.0
-    end_hours = int(round(rain_hours + DRAIN_HOURS))
+    end_hours = int(round(rain_hours + c.DRAIN_HOURS))
 
     ts_lines = []
     for i, val in enumerate(rain_mm_h):
@@ -168,12 +169,12 @@ def forecast_inp_text(rain_mm_h: list[float], tide_cd: float, blocks: dict[str, 
         inv_u = nodes[u]["ground"] - c.DRAIN_DEPTH_M
         inv_v = nodes[v]["ground"] - c.DRAIN_DEPTH_M
         inlet_off = max(0.0, round(inv_v - inv_u, 2))
-        L.append(f"{pid} {u} {v} {p['length_m']:.1f} 0.013 {inlet_off:.2f} 0")
-    L += [f"OUT {outfall} SEA {c.OUTFALL_LENGTH_M:.1f} 0.013 0 0", "[XSECTIONS]"]
+        L.append(f"{pid} {u} {v} {p['length_m']:.1f} {c.MANNING_N} {inlet_off:.2f} 0")
+    L += [f"OUT {outfall} SEA {c.OUTFALL_LENGTH_M:.1f} {c.MANNING_N} 0 0", "[XSECTIONS]"]
     for pid, p in pipes.items():
         d_eff = p["diam"] * (1 - 0.8 * blocks.get(pid, 0) / 100)
         L.append(f"{pid} CIRCULAR {d_eff:.3f} 0 0 0 1")
-    L.append(f"OUT CIRCULAR {c.MAIN_DIAMETER_M:.3f} 0 0 0 1")
+    L.append(f"OUT CIRCULAR {outfall_diam:.3f} 0 0 0 1")
     return "\n".join(L) + "\n"
 
 
@@ -246,8 +247,11 @@ def simulate_forecast(rain_data: dict, tide_cd: float, blockage: int) -> dict:
                 "highway": p["highway"],
                 "coords": coords,
                 "center": coords[len(coords) // 2],
+                "length_m": p["length_m"],
+                "diam_m": p["diam"],
                 "volume": round(vol),
-                "severity": model.severity(vol),
+                "m3_per_m": round(vol / max(p["length_m"], 1.0), 2),
+                "severity": model.severity(vol, p["length_m"]),
             })
         frames.append({
             "index": idx,
@@ -286,6 +290,8 @@ def simulate_forecast(rain_data: dict, tide_cd: float, blockage: int) -> dict:
             "tide_datum": meta["tide_datum"],
             "tide_msl_m": round(tide_cd + c.CD_TO_MSL_OFFSET_M, 2),
             "cd_to_msl_offset_m": c.CD_TO_MSL_OFFSET_M,
+            "design_rainfall_mm_h": c.DESIGN_RAINFALL_MM_H,
+            "outfall_diam_m": meta["outfall_diam_m"],
             "continuity_error": continuity,
         },
     }

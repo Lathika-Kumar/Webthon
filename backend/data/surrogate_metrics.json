@@ -2,60 +2,60 @@
   "n_samples": 2000,
   "train_samples": 1600,
   "test_samples": 400,
-  "generation_seconds": 77.9,
+  "generation_seconds": 238.5,
   "random_forest": {
-    "total_mae": 63.54,
-    "total_r2": 0.9987,
-    "junction_mae": 1.67,
-    "junction_r2": 0.9976
+    "total_mae": 1471.69,
+    "total_r2": 0.9992,
+    "junction_mae": 35.35,
+    "junction_r2": 0.9984
   },
   "nearest_neighbour_baseline": {
-    "total_mae": 167.16,
-    "total_r2": 0.9924,
-    "junction_mae": 4.13,
-    "junction_r2": 0.9882
+    "total_mae": 4918.19,
+    "total_r2": 0.993,
+    "junction_mae": 111.16,
+    "junction_r2": 0.9905
   },
   "worst_cases": [
-    {
-      "rain": 117,
-      "tide": 1.28,
-      "blockage": 1,
-      "actual_total": 3130.5,
-      "pred_total": 3659.3,
-      "abs_error": 528.8
-    },
     {
       "rain": 138,
       "tide": 1.84,
       "blockage": 0,
-      "actual_total": 4585.4,
-      "pred_total": 5084.9,
-      "abs_error": 499.5
+      "actual_total": 159123.2,
+      "pred_total": 172275.5,
+      "abs_error": 13152.3
     },
     {
       "rain": 150,
       "tide": 1.14,
       "blockage": 7,
-      "actual_total": 5892.7,
-      "pred_total": 5419.2,
-      "abs_error": 473.5
+      "actual_total": 192146.6,
+      "pred_total": 180680.4,
+      "abs_error": 11466.1
     },
     {
-      "rain": 116,
-      "tide": 4.14,
-      "blockage": 5,
-      "actual_total": 3269.8,
-      "pred_total": 3679.1,
-      "abs_error": 409.2
+      "rain": 117,
+      "tide": 1.28,
+      "blockage": 1,
+      "actual_total": 121946.1,
+      "pred_total": 133046.5,
+      "abs_error": 11100.3
     },
     {
       "rain": 120,
       "tide": 1.43,
       "blockage": 1,
-      "actual_total": 3361.1,
-      "pred_total": 3682.6,
-      "abs_error": 321.5
+      "actual_total": 127450.1,
+      "pred_total": 136856.2,
+      "abs_error": 9406.2
+    },
+    {
+      "rain": 134,
+      "tide": 2.98,
+      "blockage": 12,
+      "actual_total": 168539.9,
+      "pred_total": 160313.1,
+      "abs_error": 8226.8
     }
   ],
-  "model_size_mb": 13.63
+  "model_size_mb": 15.46
 }

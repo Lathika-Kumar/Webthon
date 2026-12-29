@@ -105,3 +105,33 @@ def test_compare_scenarios():
         assert r["total"] >= 0
         assert r["high_roads"] >= 0 and r["severe_roads"] >= 0
         assert r["top_drain"] is not None
+
+
+def test_manual_matches_forecast_for_constant_rain():
+    import forecast
+    rain, tide, blockage = 120, 2.0, 20
+    manual = model.simulate(rain, tide, blockage)
+    fc = forecast.simulate_forecast(
+        {
+            "source": "test",
+            "label": "constant",
+            "step_minutes": 15,
+            "times": ["00:00"],
+            "rain_mm_h": [rain] * (model.c.STORM_HOURS * 4),
+        },
+        tide,
+        blockage,
+    )
+    assert abs(manual["total"] - fc["total_m3"]) <= max(1, manual["total"] * 0.01)
+
+
+def test_drains_sized_by_rational_manning_and_severity_comparable():
+    meta, _, pipes, _ = model.load_area()
+    assert meta["outfall_diam_m"] > max(p["diam"] for p in pipes.values())
+    assert model.severity(40, 100.0) == "Low"       # 0.4 m3/m
+    assert model.severity(80, 100.0) == "Moderate"  # 0.8 m3/m
+    assert model.severity(200, 100.0) == "High"     # 2.0 m3/m
+    assert model.severity(350, 100.0) == "Severe"   # 3.5 m3/m
+    # Same volume on a longer road gives lower or equal severity
+    assert model.severity(100, 50.0) == "High"      # 2.0 m3/m
+    assert model.severity(100, 250.0) == "Low"      # 0.4 m3/m
