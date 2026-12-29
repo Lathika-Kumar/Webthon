@@ -67,6 +67,17 @@ body,
   font-size: 12px;
 }
 
+.map-view-switch {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  padding: 6px;
+  display: flex;
+  gap: 6px;
+}
+
 .legend-item {
   display: flex;
   align-items: center;

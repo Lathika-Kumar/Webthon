@@ -119,7 +119,22 @@ function groupAlertsByStreet(roads) {
   )
 }
 
-function addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef) {
+function addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef, mapViewRef) {
+  const isSat = mapViewRef?.current === 'satellite'
+
+  if (!map.getSource('esri-satellite')) {
+    map.addSource('esri-satellite', {
+      type: 'raster',
+      tiles: [
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      ],
+      tileSize: 256,
+      maxzoom: 19,
+      attribution:
+        'Powered by Esri | Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+    })
+  }
+
   if (map.getSource('openmaptiles') && !map.getLayer('3d-buildings')) {
     map.addLayer({
       id: '3d-buildings',
@@ -131,9 +146,22 @@ function addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef) {
         'fill-extrusion-color': '#1e2530',
         'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
         'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-        'fill-extrusion-opacity': 0.8,
+        'fill-extrusion-opacity': isSat ? 0.32 : 0.8,
       },
     })
+  }
+
+  if (!map.getLayer('esri-satellite-layer')) {
+    const beforeId = map.getLayer('3d-buildings') ? '3d-buildings' : undefined
+    map.addLayer(
+      {
+        id: 'esri-satellite-layer',
+        type: 'raster',
+        source: 'esri-satellite',
+        layout: { visibility: isSat ? 'visible' : 'none' },
+      },
+      beforeId,
+    )
   }
 
   if (!map.getSource('flood-roads')) {
@@ -165,6 +193,20 @@ function addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef) {
         'line-width': 15,
         'line-blur': 8,
         'line-opacity': 0.75,
+      },
+    })
+  }
+
+  if (!map.getLayer('flood-roads-outline')) {
+    map.addLayer({
+      id: 'flood-roads-outline',
+      type: 'line',
+      source: 'flood-roads',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: {
+        'line-color': '#0b0e12',
+        'line-width': 9.5,
+        'line-opacity': isSat ? 0.9 : 0,
       },
     })
   }
@@ -222,6 +264,8 @@ function App() {
   const [cleanDrain, setCleanDrain] = useState(null) // { id, name, beforeTotal }
   const [showAllAlerts, setShowAllAlerts] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [mapView, setMapView] = useState('default') // 'default' | 'satellite'
+  const [satError, setSatError] = useState(false)
   const [mapFallback, setMapFallback] = useState(false)
   const [fastEstimate, setFastEstimate] = useState(null)
   const [data, setData] = useState(null)
@@ -238,6 +282,7 @@ function App() {
   const mapRef = useRef(null)
   const popupRef = useRef(null)
   const latestRoadsRef = useRef(null)
+  const mapViewRef = useRef('default')
   const highlightedIdsRef = useRef([])
   const planMarkersRef = useRef([])
   const planCacheRef = useRef(new Map())
@@ -290,6 +335,22 @@ function App() {
   }, [activeRoads, cleanDrain, plan, isForecast])
 
   useEffect(() => {
+    mapViewRef.current = mapView
+    const map = mapRef.current
+    if (!map) return
+    const isSat = mapView === 'satellite'
+    if (map.getLayer('esri-satellite-layer')) {
+      map.setLayoutProperty('esri-satellite-layer', 'visibility', isSat ? 'visible' : 'none')
+    }
+    if (map.getLayer('3d-buildings')) {
+      map.setPaintProperty('3d-buildings', 'fill-extrusion-opacity', isSat ? 0.32 : 0.8)
+    }
+    if (map.getLayer('flood-roads-outline')) {
+      map.setPaintProperty('flood-roads-outline', 'line-opacity', isSat ? 0.9 : 0)
+    }
+  }, [mapView])
+
+  useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return
     let styleLoaded = false
     let fallbackUsed = false
@@ -320,10 +381,15 @@ function App() {
         styleLoaded = true
         clearTimeout(timeoutId)
       }
-      addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef)
+      addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef, mapViewRef)
     })
 
-    map.on('error', () => {
+    map.on('error', (e) => {
+      if (e?.sourceId === 'esri-satellite' && mapViewRef.current === 'satellite') {
+        setSatError(true)
+        setMapView('default')
+        return
+      }
       if (!styleLoaded) activateFallback()
     })
 
@@ -582,6 +648,29 @@ function App() {
     <div className="app">
       <div ref={mapContainerRef} className="map" />
 
+      <div className="glass-panel map-view-switch">
+        <button
+          type="button"
+          className={`pill-btn ${mapView === 'default' ? 'active' : ''}`}
+          onClick={() => {
+            setSatError(false)
+            setMapView('default')
+          }}
+        >
+          Default
+        </button>
+        <button
+          type="button"
+          className={`pill-btn ${mapView === 'satellite' ? 'active' : ''}`}
+          onClick={() => {
+            setSatError(false)
+            setMapView('satellite')
+          }}
+        >
+          Satellite
+        </button>
+      </div>
+
       <aside className="glass-panel controls-panel">
         <h1>FloodTwin AI</h1>
         <p className="note">Hindmata, Dadar East, Mumbai · Real OSMnx roads</p>
@@ -628,6 +717,12 @@ function App() {
         {mapFallback && (
           <div className="warn-note">
             Offline map fallback active (basemap style unavailable).
+          </div>
+        )}
+
+        {satError && (
+          <div className="warn-note">
+            Satellite imagery failed to load; returned to Default view.
           </div>
         )}
 
