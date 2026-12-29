@@ -523,8 +523,15 @@ function App() {
         </div>
 
         <div className="warn-note">
-          ⚠ Assumed terrain slope &amp; assumed storm drains in use
-          {metaToShow?.elevation_source === 'assumed_slope' ? ' (Earth Engine GLO30 not signed in).' : '.'}
+          {metaToShow?.elevation_source && metaToShow.elevation_source !== 'assumed_slope' ? (
+            <>
+              ⚠ <b>Assumed storm drains</b> in use · Terrain: {metaToShow.elevation_source} (Hawker et al. 2022).
+            </>
+          ) : (
+            <>
+              ⚠ Assumed terrain slope &amp; assumed storm drains in use (Earth Engine not signed in).
+            </>
+          )}
         </div>
 
         {mapFallback && (

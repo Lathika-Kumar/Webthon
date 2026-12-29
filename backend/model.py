@@ -44,8 +44,8 @@ def _size_network(nodes: dict, pipes: dict, outfall: str) -> float:
         out_edges[p["u"]].append(pid)
 
     area = {n: c.CATCHMENT_HA for n in nodes}
-    # Process nodes from highest ground/distance down to lowest (guaranteed acyclic)
-    order = sorted(nodes.keys(), key=lambda n: (nodes[n]["ground"], nodes[n]["dist"]), reverse=True)
+    # Process nodes from farthest from outfall down to outfall (guaranteed acyclic by dist)
+    order = sorted(nodes.keys(), key=lambda n: (nodes[n]["dist"], nodes[n]["ground"]), reverse=True)
     for n in order:
         outs = out_edges[n]
         if not outs:
@@ -91,10 +91,12 @@ def load_area():
                 "upstream_area_ha": c.CATCHMENT_HA,
                 "coords": feat["geometry"]["coordinates"],  # [[lon, lat], ...]
             }
-    # Ensure every pipe is oriented downhill (higher ground/dist -> lower ground/dist)
+    # Orient every pipe toward the outfall (decreasing network distance) to eliminate pits
+    # while keeping real DEM ground elevations intact. Non-negative conduit slopes are
+    # enforced in inp_text() via inlet_off.
     for pid, p in pipes.items():
         u, v = p["u"], p["v"]
-        if (nodes[u]["ground"], nodes[u]["dist"]) < (nodes[v]["ground"], nodes[v]["dist"]):
+        if (nodes[u]["dist"], nodes[u]["ground"]) < (nodes[v]["dist"], nodes[v]["ground"]):
             p["u"], p["v"] = v, u
             p["coords"] = list(reversed(p["coords"]))
     # Label unnamed roads as "Lane near <closest named road>"

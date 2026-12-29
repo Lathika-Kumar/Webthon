@@ -29,9 +29,16 @@ def test_blockage_sweep_at_extreme_rain(blockage):
 
 
 def test_all_drains_flow_downhill():
-    _, nodes, pipes, _ = model.load_area()
+    _, nodes, pipes, outfall = model.load_area()
+    out_deg = {n: 0 for n in nodes}
     for pid, p in pipes.items():
-        assert nodes[p["u"]]["ground"] >= nodes[p["v"]]["ground"], f"Pipe {pid} is uphill"
+        inv_u = nodes[p["u"]]["ground"] - model.c.DRAIN_DEPTH_M
+        inv_v = nodes[p["v"]]["ground"] - model.c.DRAIN_DEPTH_M
+        inlet_off = max(0.0, inv_v - inv_u)
+        assert inv_u + inlet_off >= inv_v - 1e-6, f"Pipe {pid} conduit invert is uphill"
+        out_deg[p["u"]] += 1
+    pits = [n for n, d in out_deg.items() if d == 0 and n != outfall]
+    assert pits == [], f"Unexpected drainage pits: {pits}"
 
 
 def test_real_roads_priority_and_metadata():

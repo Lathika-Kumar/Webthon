@@ -28,7 +28,7 @@ MIN_PIPE_DIAMETER_M = 0.45      # Minimum assumed urban storm drain diameter (m)
 PIPE_SIZE_STEP_M = 0.05         # Round Manning diameters up to nearest 0.05 m
 
 # ASSUMED stormwater drain network parameters along real roads
-DRAIN_DEPTH_M = 1.5
+DRAIN_DEPTH_M = 3.0             # Depth below ground so sized trunk/outfall pipes (up to 2.45 m) fit below grade
 OUTFALL_LENGTH_M = 120.0
 CATCHMENT_HA = 2.1              # ASSUMED contributing area per junction (~100 ha / 48 junctions)
 IMPERVIOUS_PCT = 90             # ASSUMED dense urban imperviousness in Dadar East (%)

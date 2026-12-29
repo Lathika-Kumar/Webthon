@@ -15,21 +15,30 @@ OUT_FILE = DATA_DIR / "area.geojson"
 
 
 def fetch_gee_elevations(points: list[tuple[float, float]]) -> tuple[list[float] | None, str]:
-    """Sample COPERNICUS/DEM/GLO30 at (lat, lon) points. Returns (elevations_m, source_label)."""
+    """Sample FABDEM (buildings/trees removed, CC BY-NC-SA 4.0, Hawker et al. 2022) via Earth Engine.
+    Falls back to COPERNICUS/DEM/GLO30 if FABDEM is unavailable, or assumed_slope if not signed in.
+    """
     try:
         import ee
         ee.Initialize()
-        dem = ee.ImageCollection("COPERNICUS/DEM/GLO30").select("DEM").mosaic()
         fc = ee.FeatureCollection([
             ee.Feature(ee.Geometry.Point([lon, lat]), {"idx": i})
             for i, (lat, lon) in enumerate(points)
         ])
-        sampled = dem.sampleRegions(collection=fc, scale=30, geometries=False).getInfo()
-        by_idx = {f["properties"]["idx"]: f["properties"]["DEM"] for f in sampled["features"]}
-        if len(by_idx) == len(points):
-            elevs = [round(float(by_idx[i]), 2) for i in range(len(points))]
-            print(f"GLO30 elevations: min={min(elevs)} m, max={max(elevs)} m (note: includes building heights in dense areas)")
-            return elevs, "COPERNICUS/DEM/GLO30"
+        for asset, band, label in [
+            ("projects/sat-io/open-datasets/FABDEM", "b1", "FABDEM (CC BY-NC-SA 4.0)"),
+            ("COPERNICUS/DEM/GLO30_2024_1", "DEM", "COPERNICUS/DEM/GLO30"),
+        ]:
+            try:
+                dem = ee.ImageCollection(asset).select(band).mosaic()
+                sampled = dem.sampleRegions(collection=fc, scale=30, geometries=False).getInfo()
+                by_idx = {f["properties"]["idx"]: f["properties"][band] for f in sampled["features"]}
+                if len(by_idx) == len(points):
+                    elevs = [round(float(by_idx[i]), 2) for i in range(len(points))]
+                    print(f"{label} elevations: min={min(elevs)} m, max={max(elevs)} m")
+                    return elevs, label
+            except Exception as exc:
+                print(f"[{asset} unavailable: {type(exc).__name__}] Trying next source...")
     except Exception as exc:
         print(f"[Earth Engine unavailable: {type(exc).__name__}] Using ASSUMED downhill slope from config.py.")
     return None, "assumed_slope"

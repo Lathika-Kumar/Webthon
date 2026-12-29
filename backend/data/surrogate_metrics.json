@@ -2,60 +2,60 @@
   "n_samples": 2000,
   "train_samples": 1600,
   "test_samples": 400,
-  "generation_seconds": 238.5,
+  "generation_seconds": 96.4,
   "random_forest": {
-    "total_mae": 1471.69,
-    "total_r2": 0.9992,
-    "junction_mae": 35.35,
-    "junction_r2": 0.9984
+    "total_mae": 1431.0,
+    "total_r2": 0.9993,
+    "junction_mae": 40.4,
+    "junction_r2": 0.9979
   },
   "nearest_neighbour_baseline": {
-    "total_mae": 4918.19,
-    "total_r2": 0.993,
-    "junction_mae": 111.16,
-    "junction_r2": 0.9905
+    "total_mae": 4905.97,
+    "total_r2": 0.9932,
+    "junction_mae": 130.53,
+    "junction_r2": 0.986
   },
   "worst_cases": [
-    {
-      "rain": 138,
-      "tide": 1.84,
-      "blockage": 0,
-      "actual_total": 159123.2,
-      "pred_total": 172275.5,
-      "abs_error": 13152.3
-    },
     {
       "rain": 150,
       "tide": 1.14,
       "blockage": 7,
-      "actual_total": 192146.6,
-      "pred_total": 180680.4,
-      "abs_error": 11466.1
+      "actual_total": 191361.1,
+      "pred_total": 177019.2,
+      "abs_error": 14341.9
+    },
+    {
+      "rain": 138,
+      "tide": 1.84,
+      "blockage": 0,
+      "actual_total": 163034.1,
+      "pred_total": 172508.9,
+      "abs_error": 9474.7
     },
     {
       "rain": 117,
       "tide": 1.28,
       "blockage": 1,
-      "actual_total": 121946.1,
-      "pred_total": 133046.5,
-      "abs_error": 11100.3
+      "actual_total": 129194.5,
+      "pred_total": 136648.0,
+      "abs_error": 7453.4
     },
     {
-      "rain": 120,
-      "tide": 1.43,
-      "blockage": 1,
-      "actual_total": 127450.1,
-      "pred_total": 136856.2,
-      "abs_error": 9406.2
+      "rain": 150,
+      "tide": 2.61,
+      "blockage": 53,
+      "actual_total": 253776.6,
+      "pred_total": 247150.2,
+      "abs_error": 6626.5
     },
     {
-      "rain": 134,
-      "tide": 2.98,
-      "blockage": 12,
-      "actual_total": 168539.9,
-      "pred_total": 160313.1,
-      "abs_error": 8226.8
+      "rain": 113,
+      "tide": 3.82,
+      "blockage": 73,
+      "actual_total": 199917.4,
+      "pred_total": 193664.1,
+      "abs_error": 6253.3
     }
   ],
-  "model_size_mb": 15.46
+  "model_size_mb": 14.38
 }
