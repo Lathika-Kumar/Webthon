@@ -338,6 +338,7 @@ function App() {
   useEffect(() => {
     if (mode !== 'manual') return
     const ctl = new AbortController()
+    let swmmDone = false
     setLoading(true)
 
     // Immediate ML surrogate estimate while slider moves (when not cleaning a single drain)
@@ -345,7 +346,7 @@ function App() {
       fetch('/api/predict?' + new URLSearchParams(s), { signal: ctl.signal })
         .then((r) => (r.ok ? r.json() : null))
         .then((pred) => {
-          if (pred?.available) setFastEstimate(pred)
+          if (!swmmDone && pred?.available) setFastEstimate(pred)
         })
         .catch(() => {})
     }
@@ -359,6 +360,7 @@ function App() {
           return r.json()
         })
         .then((d) => {
+          swmmDone = true
           setData(d)
           setFastEstimate(null)
           setError('')
