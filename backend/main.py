@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+import forecast
 import model
 
 app = FastAPI(title="FloodTwin AI")
@@ -30,3 +31,10 @@ def plan(rain: int = Query(60, ge=0, le=150),
 @app.get("/api/compare")
 def compare():
     return model.compare_scenarios()
+
+
+@app.get("/api/forecast")
+def get_forecast(tide: float = Query(2.0, ge=0, le=5),
+                 blockage: int = Query(20, ge=0, le=100),
+                 sample: bool = Query(False)):
+    return forecast.run_forecast(tide, blockage, use_sample=sample)

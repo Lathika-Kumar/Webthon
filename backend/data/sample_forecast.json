@@ -1,0 +1,21 @@
+{
+  "source": "sample",
+  "label": "Sample monsoon forecast (invented sample data)",
+  "note": "INVENTED sample 3-hour Mumbai monsoon rainfall profile for offline demos and fallback when Open-Meteo is unavailable. Not measured or live sensor data.",
+  "step_minutes": 15,
+  "times": [
+    "00:00",
+    "00:15",
+    "00:30",
+    "00:45",
+    "01:00",
+    "01:15",
+    "01:30",
+    "01:45",
+    "02:00",
+    "02:15",
+    "02:30",
+    "02:45"
+  ],
+  "rain_mm_h": [12, 24, 48, 84, 112, 128, 120, 92, 60, 36, 20, 8]
+}

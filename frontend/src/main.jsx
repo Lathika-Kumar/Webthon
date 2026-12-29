@@ -54,6 +54,7 @@ function toGeoJson(roads) {
         zeroTideDrop: r.what_if?.zero_tide_drop ?? 0,
         rain25Drop: r.what_if?.rain_25_drop ?? 0,
         hasWhatIf: Boolean(r.what_if),
+        isForecast: Boolean(r.isForecast),
         centerLon: r.center[0],
         centerLat: r.center[1],
       },
@@ -76,7 +77,9 @@ function showRoadPopup(map, popupRef, lngLat, props) {
         <div>• Tide 0 m CD: <b>${formatWhatIfDrop(tideDrop)}</b></div>
         <div>• Rain 25 mm/h: <b>${formatWhatIfDrop(rainDrop)}</b></div>
       </div>`
-    : `<div style="font-size:11.5px;color:#cbd5e1">AI estimate — waiting for SWMM verification…</div>`
+    : props.isForecast
+      ? `<div style="font-size:11.5px;color:#bae6fd">Forecast-based modeled flooding for this 15-min step.</div>`
+      : `<div style="font-size:11.5px;color:#cbd5e1">AI estimate — waiting for SWMM verification…</div>`
   const html = `
     <div style="min-width:210px">
       <div style="font-weight:700;margin-bottom:4px">${props.name}</div>
@@ -207,7 +210,12 @@ function addFloodLayers(map, latestRoadsRef, highlightedIdsRef, popupRef) {
 }
 
 function App() {
+  const [mode, setMode] = useState('manual') // 'manual' | 'forecast'
   const [s, setS] = useState({ rain: 60, tide: 2, blockage: 20 })
+  const [useSampleForecast, setUseSampleForecast] = useState(false)
+  const [forecastData, setForecastData] = useState(null)
+  const [forecastLoading, setForecastLoading] = useState(false)
+  const [frameIdx, setFrameIdx] = useState(0)
   const [cleanDrain, setCleanDrain] = useState(null) // { id, name, beforeTotal }
   const [showAllAlerts, setShowAllAlerts] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -228,17 +236,29 @@ function App() {
   const planMarkersRef = useRef([])
   const planCacheRef = useRef(new Map())
 
-  const activeRoads = plan?.roads || fastEstimate?.roads || data?.roads
-  const activeTotal = plan ? plan.after_total : (fastEstimate ? fastEstimate.total : data?.total)
-  const isAiEstimate = Boolean(fastEstimate) && !plan
+  const isForecast = mode === 'forecast'
+  const currentFrame = isForecast && forecastData?.frames?.length
+    ? forecastData.frames[Math.min(frameIdx, forecastData.frames.length - 1)]
+    : null
+
+  const activeRoadsRaw = isForecast
+    ? currentFrame?.roads?.map((r) => ({ ...r, isForecast: true }))
+    : (plan?.roads || fastEstimate?.roads || data?.roads)
+  const activeRoads = activeRoadsRaw
+  const activeTotal = isForecast
+    ? currentFrame?.total_m3
+    : (plan ? plan.after_total : (fastEstimate ? fastEstimate.total : data?.total))
+  const isAiEstimate = !isForecast && Boolean(fastEstimate) && !plan
 
   useEffect(() => {
     latestRoadsRef.current = activeRoads
-    const ids = plan
-      ? plan.steps.map((st) => st.drain)
-      : cleanDrain?.id
-        ? [cleanDrain.id]
-        : []
+    const ids = isForecast
+      ? []
+      : plan
+        ? plan.steps.map((st) => st.drain)
+        : cleanDrain?.id
+          ? [cleanDrain.id]
+          : []
     highlightedIdsRef.current = ids
     const map = mapRef.current
     if (map && map.getSource('flood-roads')) {
@@ -248,10 +268,10 @@ function App() {
       }
     }
 
-    // Update numbered 1, 2, 3 markers for the 3-drain cleaning plan
+    // Update numbered 1, 2, 3 markers for the 3-drain cleaning plan (Manual mode only)
     planMarkersRef.current.forEach((m) => m.remove())
     planMarkersRef.current = []
-    if (map && plan?.steps?.length) {
+    if (map && !isForecast && plan?.steps?.length) {
       for (const st of plan.steps) {
         const el = document.createElement('div')
         el.className = 'plan-marker'
@@ -261,7 +281,7 @@ function App() {
         planMarkersRef.current.push(marker)
       }
     }
-  }, [activeRoads, cleanDrain, plan])
+  }, [activeRoads, cleanDrain, plan, isForecast])
 
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return
@@ -309,6 +329,7 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (mode !== 'manual') return
     const ctl = new AbortController()
     setLoading(true)
 
@@ -347,7 +368,42 @@ function App() {
       clearTimeout(t)
       ctl.abort()
     }
-  }, [s, cleanDrain])
+  }, [mode, s, cleanDrain])
+
+  useEffect(() => {
+    if (mode !== 'forecast') return
+    const ctl = new AbortController()
+    setFastEstimate(null)
+    setForecastLoading(true)
+    const t = setTimeout(() => {
+      const params = new URLSearchParams({
+        tide: s.tide,
+        blockage: s.blockage,
+        sample: useSampleForecast ? 'true' : 'false',
+      })
+      fetch('/api/forecast?' + params, { signal: ctl.signal })
+        .then((r) => {
+          if (!r.ok) throw new Error()
+          return r.json()
+        })
+        .then((res) => {
+          setForecastData(res)
+          setFrameIdx((prev) => (prev < res.frames.length ? prev : res.peak.index))
+          setError('')
+          setForecastLoading(false)
+        })
+        .catch((e) => {
+          if (e.name !== 'AbortError') {
+            setError('Could not run forecast-based SWMM simulation.')
+            setForecastLoading(false)
+          }
+        })
+    }, 150)
+    return () => {
+      clearTimeout(t)
+      ctl.abort()
+    }
+  }, [mode, s.tide, s.blockage, useSampleForecast])
 
   const updateSliders = (next) => {
     setCleanDrain(null)
@@ -418,12 +474,16 @@ function App() {
     const map = mapRef.current
     if (!map) return
     map.flyTo({ center: road.center, zoom: 17.5, pitch: 58, duration: 900 })
-    showRoadPopup(map, popupRef, road.center, road)
+    showRoadPopup(map, popupRef, road.center, isForecast ? { ...road, isForecast: true } : road)
   }
 
-  const groupedAlerts = data ? groupAlertsByStreet(data.roads) : []
+  const groupedAlerts = isForecast
+    ? (currentFrame ? groupAlertsByStreet(currentFrame.roads) : [])
+    : (data ? groupAlertsByStreet(data.roads) : [])
   const visibleAlerts = showAllAlerts ? groupedAlerts : groupedAlerts.slice(0, 5)
   const cleanResultReady = cleanDrain && !loading && data && data.cleaned === cleanDrain.id
+  const peakMaxM3 = forecastData?.peak?.total_m3 || 1
+  const metaToShow = isForecast ? forecastData?.meta : data?.meta
 
   return (
     <div className="app">
@@ -433,9 +493,36 @@ function App() {
         <h1>FloodTwin AI</h1>
         <p className="note">Hindmata, Dadar East, Mumbai · Real OSMnx roads</p>
 
+        <div className="mode-switch">
+          <button
+            type="button"
+            className={`pill-btn ${!isForecast ? 'active' : ''}`}
+            onClick={() => {
+              setMode('manual')
+              setShowAllAlerts(false)
+            }}
+          >
+            Manual
+          </button>
+          <button
+            type="button"
+            className={`pill-btn ${isForecast ? 'active' : ''}`}
+            onClick={() => {
+              setMode('forecast')
+              setFastEstimate(null)
+              setCleanDrain(null)
+              setPlan(null)
+              setCompareOpen(false)
+              setShowAllAlerts(false)
+            }}
+          >
+            Forecast
+          </button>
+        </div>
+
         <div className="warn-note">
           ⚠ Assumed terrain slope &amp; assumed storm drains in use
-          {data?.meta?.elevation_source === 'assumed_slope' ? ' (Earth Engine GLO30 not signed in).' : '.'}
+          {metaToShow?.elevation_source === 'assumed_slope' ? ' (Earth Engine GLO30 not signed in).' : '.'}
         </div>
 
         {mapFallback && (
@@ -444,71 +531,194 @@ function App() {
           </div>
         )}
 
-        <div className="scenario-row">
-          {SCENARIOS.map((sc) => {
-            const active = s.rain === sc.rain && s.tide === sc.tide && s.blockage === sc.blockage
-            return (
+        {!isForecast ? (
+          <>
+            <div className="scenario-row">
+              {SCENARIOS.map((sc) => {
+                const active = s.rain === sc.rain && s.tide === sc.tide && s.blockage === sc.blockage
+                return (
+                  <button
+                    key={sc.label}
+                    type="button"
+                    className={`pill-btn ${active ? 'active' : ''}`}
+                    onClick={() => updateSliders({ rain: sc.rain, tide: sc.tide, blockage: sc.blockage })}
+                  >
+                    {sc.label}
+                  </button>
+                )
+              })}
               <button
-                key={sc.label}
                 type="button"
-                className={`pill-btn ${active ? 'active' : ''}`}
-                onClick={() => updateSliders({ rain: sc.rain, tide: sc.tide, blockage: sc.blockage })}
+                className={`pill-btn ${compareOpen ? 'active' : ''}`}
+                onClick={handleToggleCompare}
               >
-                {sc.label}
+                Compare scenarios
               </button>
-            )
-          })}
-          <button
-            type="button"
-            className={`pill-btn ${compareOpen ? 'active' : ''}`}
-            onClick={handleToggleCompare}
-          >
-            Compare scenarios
-          </button>
-        </div>
-
-        {SLIDERS.map(([k, label, min, max, step]) => (
-          <label key={k}>
-            {label}: <b>{s[k]}</b>
-            <input
-              type="range"
-              min={min}
-              max={max}
-              step={step}
-              value={s[k]}
-              onChange={(e) => updateSliders({ ...s, [k]: +e.target.value })}
-            />
-          </label>
-        ))}
-
-        {loading && <div className="loading-pill">Running SWMM simulation…</div>}
-        {error && <p className="error">{error}</p>}
-
-        {activeTotal !== undefined && (
-          <div className="metric">
-            <div>
-              Water on streets: <b>{activeTotal.toLocaleString()} m³</b>
-              <span className={`source-badge ${isAiEstimate ? 'ai' : 'swmm'}`}>
-                {isAiEstimate ? 'AI estimate' : 'SWMM verified'}
-              </span>
             </div>
-            {!isAiEstimate && data?.avoided_clear_drains > 0 && (
-              <div className="lead-avoided">
-                With clear drains: <b>{data.avoided_clear_drains.toLocaleString()} m³</b> of this flooding is avoided.
+
+            {SLIDERS.map(([k, label, min, max, step]) => (
+              <label key={k}>
+                {label}: <b>{s[k]}</b>
+                <input
+                  type="range"
+                  min={min}
+                  max={max}
+                  step={step}
+                  value={s[k]}
+                  onChange={(e) => updateSliders({ ...s, [k]: +e.target.value })}
+                />
+              </label>
+            ))}
+
+            {loading && <div className="loading-pill">Running SWMM simulation…</div>}
+            {error && <p className="error">{error}</p>}
+
+            {activeTotal !== undefined && (
+              <div className="metric">
+                <div>
+                  Water on streets: <b>{activeTotal.toLocaleString()} m³</b>
+                  <span className={`source-badge ${isAiEstimate ? 'ai' : 'swmm'}`}>
+                    {isAiEstimate ? 'AI estimate' : 'SWMM verified'}
+                  </span>
+                </div>
+                {!isAiEstimate && data?.avoided_clear_drains > 0 && (
+                  <div className="lead-avoided">
+                    With clear drains: <b>{data.avoided_clear_drains.toLocaleString()} m³</b> of this flooding is avoided.
+                  </div>
+                )}
               </div>
             )}
-          </div>
+          </>
+        ) : (
+          <>
+            <div className="scenario-row">
+              <button
+                type="button"
+                className={`pill-btn ${!useSampleForecast ? 'active' : ''}`}
+                onClick={() => setUseSampleForecast(false)}
+              >
+                Open-Meteo (3h)
+              </button>
+              <button
+                type="button"
+                className={`pill-btn ${useSampleForecast ? 'active' : ''}`}
+                onClick={() => setUseSampleForecast(true)}
+              >
+                Sample monsoon forecast
+              </button>
+            </div>
+
+            {forecastData?.source === 'sample' && (
+              <div className="warn-note">
+                {forecastData.used_fallback
+                  ? forecastData.fallback_reason
+                  : 'Using Sample monsoon forecast (invented sample data — not a live forecast).'}
+              </div>
+            )}
+
+            <label>
+              Tide level (m CD, manual): <b>{s.tide}</b>
+              <input
+                type="range"
+                min={0}
+                max={5}
+                step={0.5}
+                value={s.tide}
+                onChange={(e) => setS({ ...s, tide: +e.target.value })}
+              />
+            </label>
+
+            <label>
+              Blockage (all drains) (%): <b>{s.blockage}</b>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={10}
+                value={s.blockage}
+                onChange={(e) => setS({ ...s, blockage: +e.target.value })}
+              />
+            </label>
+
+            {forecastLoading && <div className="loading-pill">Running forecast-based SWMM simulation…</div>}
+            {error && <p className="error">{error}</p>}
+
+            {forecastData && currentFrame && (
+              <div className="metric">
+                <div style={{ marginBottom: 4 }}>
+                  <span className="source-badge forecast" style={{ marginLeft: 0 }}>
+                    {forecastData.source === 'open_meteo' ? 'Forecast-based (modeled)' : 'Sample forecast (modeled)'}
+                  </span>
+                </div>
+                <div style={{ fontSize: 12.5, marginBottom: 4 }}>
+                  Peak modeled flooding: <b>{forecastData.peak.total_m3.toLocaleString()} m³</b> at{' '}
+                  <b>{forecastData.peak.time}</b>{' '}
+                  <button
+                    type="button"
+                    className="clean-btn"
+                    style={{ marginLeft: 4 }}
+                    onClick={() => setFrameIdx(forecastData.peak.index)}
+                  >
+                    Jump to peak
+                  </button>
+                </div>
+
+                <label style={{ marginTop: 8, marginBottom: 2 }}>
+                  Time: <b>{currentFrame.time}</b>{' '}
+                  {currentFrame.is_drain_tail ? '(drain-out)' : `· ${currentFrame.rain_mm_h} mm/h`}
+                  <input
+                    type="range"
+                    min={0}
+                    max={forecastData.frames.length - 1}
+                    step={1}
+                    value={Math.min(frameIdx, forecastData.frames.length - 1)}
+                    onChange={(e) => setFrameIdx(+e.target.value)}
+                  />
+                </label>
+
+                <div className="forecast-bars" title="Modeled flooding per 15-min interval (orange = peak, gray = drain-out)">
+                  {forecastData.frames.map((fr) => {
+                    const h = Math.max(4, Math.round((fr.total_m3 / peakMaxM3) * 100))
+                    const cls = [
+                      'forecast-bar',
+                      fr.is_drain_tail ? 'tail' : '',
+                      fr.index === forecastData.peak.index ? 'peak' : '',
+                      fr.index === currentFrame.index ? 'active' : '',
+                    ].filter(Boolean).join(' ')
+                    return (
+                      <button
+                        key={fr.index}
+                        type="button"
+                        className={cls}
+                        style={{ height: `${h}%` }}
+                        title={`${fr.time}: ${fr.rain_mm_h} mm/h, ${fr.total_m3.toLocaleString()} m³ modeled`}
+                        onClick={() => setFrameIdx(fr.index)}
+                      />
+                    )
+                  })}
+                </div>
+
+                <div style={{ fontSize: 13 }}>
+                  Modeled at {currentFrame.time}: <b>{currentFrame.total_m3.toLocaleString()} m³</b>
+                </div>
+                <div className="note" style={{ marginTop: 2, marginBottom: 0 }}>
+                  5-hour total ({forecastData.rain_hours}h rain + {forecastData.drain_hours}h drain-out):{' '}
+                  {forecastData.total_m3.toLocaleString()} m³
+                </div>
+              </div>
+            )}
+          </>
         )}
 
-        {data?.meta && (
+        {metaToShow && (
           <details className="model-details">
             <summary>Model details</summary>
             <div style={{ marginTop: 6, lineHeight: 1.45 }}>
-              <div>Datum: Tide {s.tide} m CD = {data.meta.tide_msl_m} m MSL (CD is 2.50 m below MSL, Apollo Bandar).</div>
-              <div>Elevation source: {data.meta.elevation_source} ({data.meta.elevation_datum}).</div>
-              {data.meta.continuity_error && (
+              <div>Datum: Tide {s.tide} m CD = {metaToShow.tide_msl_m} m MSL (CD is 2.50 m below MSL, Apollo Bandar).</div>
+              <div>Elevation source: {metaToShow.elevation_source} ({metaToShow.elevation_datum}).</div>
+              {metaToShow.continuity_error && (
                 <div>
-                  SWMM continuity error: Runoff {data.meta.continuity_error.runoff_pct}%, Routing {data.meta.continuity_error.routing_pct}%.
+                  SWMM continuity error: Runoff {metaToShow.continuity_error.runoff_pct}%, Routing {metaToShow.continuity_error.routing_pct}%.
                 </div>
               )}
               <div>Note: BMC&apos;s holding tanks and dewatering pumps are not modelled.</div>
@@ -517,7 +727,7 @@ function App() {
         )}
       </aside>
 
-      {data && (
+      {!isForecast && data && (
         <aside className={`glass-panel alerts-panel ${isAiEstimate ? 'is-updating' : ''}`}>
           {isAiEstimate && <div className="updating-label">Updating with SWMM</div>}
           <h2>Clean these drains first (SWMM)</h2>
@@ -648,6 +858,43 @@ function App() {
             </>
           ) : (
             <p className="note">All roads at Low risk.</p>
+          )}
+        </aside>
+      )}
+
+      {isForecast && currentFrame && (
+        <aside className="glass-panel alerts-panel">
+          <h2>Forecast alerts · {currentFrame.time}</h2>
+          <p className="note" style={{ marginTop: 0 }}>
+            {forecastData.source === 'open_meteo'
+              ? 'Forecast-based modeled street flooding.'
+              : 'Invented sample forecast (modeled).'}
+          </p>
+          {visibleAlerts.length ? (
+            <>
+              <ul className="alert-list">
+                {visibleAlerts.map((r) => (
+                  <li key={r.name}>
+                    <button type="button" className="alert-btn" onClick={() => flyToRoad(r)}>
+                      <span style={{ color: COLORS[r.severity], fontWeight: 700 }}>{r.severity}</span>
+                      : {r.name}{r.segments > 1 ? ` (${r.segments} segs)` : ''} · {r.volume.toLocaleString()} m³ modeled
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {groupedAlerts.length > 5 && (
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ marginTop: 6 }}
+                  onClick={() => setShowAllAlerts((v) => !v)}
+                >
+                  {showAllAlerts ? 'Show top 5' : `Show all (${groupedAlerts.length})`}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="note">All roads at Low modeled risk at {currentFrame.time}.</p>
           )}
         </aside>
       )}

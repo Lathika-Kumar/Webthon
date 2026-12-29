@@ -298,6 +298,60 @@ li {
   color: #bbf7d0;
 }
 
+.source-badge.forecast {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 8px 0 10px;
+}
+
+.forecast-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 44px;
+  margin: 6px 0 8px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+}
+
+.forecast-bar {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: rgba(56, 189, 248, 0.45);
+  cursor: pointer;
+  border: none;
+  padding: 0;
+  transition: background 0.15s ease;
+}
+
+.forecast-bar.tail {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.forecast-bar.active {
+  background: #38bdf8;
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.9);
+}
+
+.forecast-bar.peak {
+  background: #e8701a;
+}
+
+.forecast-bar.peak.active {
+  background: #fb923c;
+  box-shadow: 0 0 6px rgba(251, 146, 60, 0.9);
+}
+
 .alerts-panel {
   transition: opacity 0.2s ease;
 }
