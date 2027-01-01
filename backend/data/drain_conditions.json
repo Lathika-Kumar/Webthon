@@ -1,0 +1,471 @@
+{
+  "metadata": {
+    "description": "Configured drain blockage assumptions aligned to real OSMnx road IDs in area.geojson.",
+    "default_blockage_pct": 20,
+    "note": "All entries are assumed until replaced with manual_inspection, municipal_record, or sensor data."
+  },
+  "drains": [
+    {
+      "drain_id": "R0",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R1",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R2",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R3",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R4",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R5",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R6",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R7",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R8",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R9",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R10",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R11",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R12",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R13",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R14",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R15",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R16",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R17",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R18",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R19",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R20",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R21",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R22",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R23",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R24",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R25",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R26",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R27",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R28",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R29",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R30",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R31",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R32",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R33",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R34",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R35",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R36",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R37",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R38",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R39",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R40",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R41",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R42",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R43",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R44",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R45",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R46",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R47",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R48",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R49",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R50",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R51",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R52",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R53",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R54",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R55",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R56",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R57",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R58",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R59",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R60",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R61",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R62",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R63",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R64",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    },
+    {
+      "drain_id": "R65",
+      "blockage_percent": 20,
+      "source": "assumed",
+      "last_updated": null,
+      "verification_status": "unverified"
+    }
+  ]
+}

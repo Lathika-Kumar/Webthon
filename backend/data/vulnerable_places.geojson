@@ -1,0 +1,292 @@
+{
+  "type": "FeatureCollection",
+  "metadata": {
+    "area_name": "Hindmata, Dadar East, Mumbai",
+    "center": [
+      19.009285,
+      72.84187
+    ],
+    "radius_m": 600,
+    "source": "OpenStreetMap via OSMnx (ODbL)",
+    "counts": {
+      "hospital": 9,
+      "school": 8,
+      "elder_home": 0
+    },
+    "total": 17
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843213,
+          19.004984
+        ]
+      },
+      "properties": {
+        "id": "VP0",
+        "name": "Tata Memorial Hospital",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845106,
+          19.013639
+        ]
+      },
+      "properties": {
+        "id": "VP1",
+        "name": "Suprabha Surgicare",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844947,
+          19.005626
+        ]
+      },
+      "properties": {
+        "id": "VP2",
+        "name": "Parel Institute Of Orthopaedic Specialities",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844276,
+          19.011242
+        ]
+      },
+      "properties": {
+        "id": "VP3",
+        "name": "Padmashali Yuvak Sangh Pre-Primary School",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842484,
+          19.014609
+        ]
+      },
+      "properties": {
+        "id": "VP4",
+        "name": "Ashvini Nursing Home",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.846014,
+          19.011577
+        ]
+      },
+      "properties": {
+        "id": "VP5",
+        "name": "Naigaon Municipal Maternity Home",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844651,
+          19.0124
+        ]
+      },
+      "properties": {
+        "id": "VP6",
+        "name": "Guru Nank English High School",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.846689,
+          19.012974
+        ]
+      },
+      "properties": {
+        "id": "VP7",
+        "name": "Good News Fertility Centre",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.84257,
+          19.007664
+        ]
+      },
+      "properties": {
+        "id": "VP8",
+        "name": "St. Pauls Convent",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.843069,
+          19.005655
+        ]
+      },
+      "properties": {
+        "id": "VP9",
+        "name": "Tata Memorial Cancer Hospital",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.845452,
+          19.002554
+        ]
+      },
+      "properties": {
+        "id": "VP10",
+        "name": "Haffkine Institute For Training, Research & Testing",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844339,
+          19.005911
+        ]
+      },
+      "properties": {
+        "id": "VP11",
+        "name": "Navbharat School",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.844916,
+          19.010267
+        ]
+      },
+      "properties": {
+        "id": "VP12",
+        "name": "Dr. D.B.Kulkarni Vidhyalay",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.84249,
+          19.003809
+        ]
+      },
+      "properties": {
+        "id": "VP13",
+        "name": "Nowrosjee Wadia Maternity Hospital",
+        "category": "hospital",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.838438,
+          19.005166
+        ]
+      },
+      "properties": {
+        "id": "VP14",
+        "name": "Social Service League High School",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.842533,
+          19.012005
+        ]
+      },
+      "properties": {
+        "id": "VP15",
+        "name": "Omkar Education Sangh",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          72.837178,
+          19.005751
+        ]
+      },
+      "properties": {
+        "id": "VP16",
+        "name": "Mumbai Public School",
+        "category": "school",
+        "source": "OpenStreetMap (ODbL)"
+      }
+    }
+  ]
+}

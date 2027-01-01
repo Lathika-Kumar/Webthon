@@ -39,3 +39,38 @@ DRAIN_HOURS = 2                 # Extra drain-out period after storm ends (Manua
 SEV_MODERATE_M3_PER_M = 0.5
 SEV_HIGH_M3_PER_M = 1.5
 SEV_SEVERE_M3_PER_M = 3.0
+
+# Phase 3: Live weather, caching, history, tide, and default drain configuration
+TIMEZONE = "Asia/Kolkata"
+WEATHER_REFRESH_MINUTES = 15
+WEATHER_CACHE_TTL_SECONDS = 900
+WEATHER_TIMEOUT_SECONDS = 10
+WEATHER_MAX_RETRIES = 2
+RAINFALL_HISTORY_HOURS = 6
+FORECAST_HOURS = 3
+DEFAULT_BLOCKAGE_PCT = 20       # ASSUMED baseline blockage when no inspection record exists
+ASSUMED_TIDE_CD_M = 2.0         # ASSUMED tide fallback when no verified timetable/API is available
+
+# ASSUMED desilting cost for benefit-per-rupee repair ranking (INR per meter of drain length)
+ASSUMED_DESILTING_COST_INR_PER_M = 250.0
+
+# Weather & operational monitoring settings (configurable via env vars in weather.py)
+TIMEZONE_NAME = "Asia/Kolkata"
+WEATHER_API_BASE_URL = "https://api.open-meteo.com/v1/forecast"
+WEATHER_REFRESH_MINUTES = 15
+WEATHER_CACHE_TTL_SECONDS = 900
+WEATHER_TIMEOUT_SECONDS = 10
+WEATHER_MAX_RETRIES = 2
+RAINFALL_HISTORY_HOURS = 6
+MIN_RAINFALL_HISTORY_HOURS = 3
+FORECAST_HOURS = 3
+FORECAST_STEP_MINUTES = 15
+
+# Tide provider defaults (ASSUMED fallback when no verified tide API/timetable is available)
+TIDE_STATION_NAME = "Mumbai Harbour / Apollo Bandar"
+DEFAULT_ASSUMED_TIDE_CD_M = 2.0
+TIDE_TIMETABLE_FILE = "tide_timetable.json"
+
+# Local drain condition defaults (ASSUMED baseline until verified BMC inspection data is loaded)
+DEFAULT_BLOCKAGE_PCT = 20
+DRAIN_CONDITIONS_FILE = "drain_conditions.json"
