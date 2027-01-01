@@ -1,5 +1,8 @@
+import mimetypes
 import os
 from pathlib import Path
+
+mimetypes.add_type("application/javascript", ".mjs")
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
