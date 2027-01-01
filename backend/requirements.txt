@@ -4,3 +4,4 @@ pyswmm
 pytest
 scikit-learn==1.10.0
 joblib
+tzdata

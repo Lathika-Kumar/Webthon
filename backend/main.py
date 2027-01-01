@@ -1,5 +1,9 @@
+import os
+from pathlib import Path
 from fastapi import FastAPI, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 import drains
 import forecast
 import live
@@ -7,8 +11,18 @@ import model
 import tide as tide_svc
 import weather
 
-app = FastAPI(title="FloodTwin AI")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["GET"])
+app = FastAPI(title="FloodWhy 360")
+_origins = [
+    o.strip()
+    for o in os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if o.strip()
+]
+app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET"])
+
+
+@app.get("/healthz")
+def healthz():
+    return {"status": "ok"}
 
 
 # ---- Existing What-If / Manual endpoints (preserved) ----
@@ -88,3 +102,22 @@ def get_forecast(tide: float | None = Query(None, ge=0, le=5),
                  sample: bool = Query(False),
                  refresh: bool = Query(False)):
     return forecast.run_forecast(tide, blockage, use_sample=sample, force_refresh=refresh)
+
+
+# Serve built React frontend in production (when frontend/dist exists)
+_DIST_DIR = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if _DIST_DIR.exists():
+    _assets = _DIST_DIR / "assets"
+    if _assets.exists():
+        app.mount("/assets", StaticFiles(directory=str(_assets)), name="assets")
+
+    @app.get("/")
+    def serve_index():
+        return FileResponse(_DIST_DIR / "index.html")
+
+    @app.get("/{full_path:path}")
+    def serve_spa(full_path: str):
+        candidate = _DIST_DIR / full_path
+        if full_path and candidate.is_file() and _DIST_DIR in candidate.resolve().parents:
+            return FileResponse(candidate)
+        return FileResponse(_DIST_DIR / "index.html")
