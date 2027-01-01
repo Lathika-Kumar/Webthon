@@ -63,8 +63,46 @@ Deployed as a single Docker web service via [render.yaml](render.yaml) and [Dock
 - Stage 2 (`python:3.13-slim`) installs `backend/requirements.txt` (including `tzdata`) and serves both the FastAPI `/api/*` endpoints and the built frontend on `${PORT:-8000}` with health check `/healthz`.
 - Optional env var: `ALLOWED_ORIGINS` (defaults to `http://localhost:5173`).
 
-## Documentation
-- [docs/LIVE_WEATHER_INTEGRATION.md](docs/LIVE_WEATHER_INTEGRATION.md)
-- [docs/FORECAST_IMPLEMENTATION.md](docs/FORECAST_IMPLEMENTATION.md)
-- [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)
-- [docs/PHASE_3_TEST_REPORT.md](docs/PHASE_3_TEST_REPORT.md)
+## Project Structure
+```text
+WebThon/
+├── Dockerfile                    # Multi-stage Docker build (Node + Python 3.13)
+├── .dockerignore                 # Excludes local caches, venv, and secrets
+├── render.yaml                   # Render single-service Blueprint config
+├── README.md                     # Project overview, data sources, and run guide
+├── backend/
+│   ├── main.py                   # FastAPI server, API routes, and SPA static serving
+│   ├── config.py                 # Model parameters, datum offset, thresholds, assumptions
+│   ├── model.py                  # PySWMM DYNWAVE engine, drain ranking, AI surrogate loader
+│   ├── forecast.py               # 3h Open-Meteo forecast + 2h recovery + stagnant flag
+│   ├── live.py                   # Live Monitoring orchestrator (6h rain warm-up + SWMM)
+│   ├── weather.py                # Open-Meteo weather client, unit conversion, TTL cache
+│   ├── tide.py                   # Tide provider abstraction (API / timetable / assumed)
+│   ├── drains.py                 # Drain condition loader (drain_conditions.json)
+│   ├── fetch_data.py             # Offline script to fetch OSM road network & terrain
+│   ├── fetch_places.py           # Offline script to fetch OSM hospitals/schools/elder homes
+│   ├── train_surrogate.py        # Offline script to train the Random Forest surrogate
+│   ├── requirements.txt          # Python dependencies (pinned scikit-learn==1.10.0)
+│   ├── test_model.py             # Hydraulic model, continuity, and cleaning plan tests
+│   ├── test_forecast.py          # Forecast parsing, timestamps, and recovery tests
+│   ├── test_weather_and_live.py  # Weather conversion, cache, tide, drain, and live tests
+│   ├── test_floodwhy.py          # Places, repair ranking, concurrency, and stagnant tests
+│   └── data/
+│       ├── area.geojson               # Hindmata roads (66) & junctions (48) + FABDEM
+│       ├── vulnerable_places.geojson  # 17 OSM POIs (9 hospitals, 8 schools, 0 elder homes)
+│       ├── drain_conditions.json      # Configured per-drain blockage assumptions
+│       ├── sample_forecast.json       # Explicit-only synthetic monsoon demo forecast
+│       ├── surrogate.joblib           # Pre-trained Random Forest model (14.38 MB)
+│       └── surrogate_metrics.json     # Held-out test metrics (R² & MAE)
+└── frontend/
+    ├── index.html                # App shell (title: FloodWhy 360)
+    ├── package.json              # Frontend dependencies and scripts
+    ├── package-lock.json         # Locked npm dependencies
+    ├── vite.config.js            # Vite config + MapLibre v6 worker copy plugin
+    └── src/
+        ├── main.jsx              # React app, MapLibre 3D/Satellite map, panels & modals
+        ├── components.jsx        # Compact rainfall/overflow bar charts & weather icon
+        ├── report.js             # PDF report & WhatsApp summary generator
+        ├── report.test.mjs       # Report total and source-attribution tests
+        └── style.css             # Dark glass dashboard styling
+```
