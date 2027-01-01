@@ -1,5 +1,6 @@
 import mimetypes
 import os
+import threading
 from pathlib import Path
 
 mimetypes.add_type("application/javascript", ".mjs")
@@ -26,6 +27,21 @@ app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET"]
 @app.get("/healthz")
 def healthz():
     return {"status": "ok"}
+
+
+def _warm_presets() -> None:
+    """Pre-warm the Random Forest surrogate and 3 preset scenarios in background."""
+    try:
+        model.load_surrogate()
+        for rain, tide, blockage in ((60, 2.0, 20), (120, 2.0, 20), (90, 2.0, 80)):
+            model.simulate(rain, tide, blockage)
+    except Exception:
+        pass
+
+
+@app.on_event("startup")
+def _start_warmup() -> None:
+    threading.Thread(target=_warm_presets, daemon=True).start()
 
 
 # ---- Existing What-If / Manual endpoints (preserved) ----

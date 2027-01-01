@@ -632,7 +632,7 @@ function App() {
       setError('')
     } catch {
       setLiveStateLabel('Weather unavailable')
-      setError('Cannot reach the backend. Is it running on port 8000?')
+      setError('Could not reach the server. Please try Refresh in a moment.')
     } finally {
       setLiveLoading(false)
     }
@@ -711,12 +711,12 @@ function App() {
         .catch(() => {})
     }
 
-    const t = setTimeout(() => {
+    const runSim = (attempt) => {
       const params = new URLSearchParams(s)
       if (cleanDrain?.id) params.set('clean', cleanDrain.id)
       fetch('/api/simulate?' + params, { signal: ctl.signal })
         .then((r) => {
-          if (!r.ok) throw new Error()
+          if (!r.ok) throw new Error('HTTP ' + r.status)
           return r.json()
         })
         .then((d) => {
@@ -727,14 +727,23 @@ function App() {
           setLoading(false)
         })
         .catch((e) => {
-          if (e.name !== 'AbortError') {
-            setError('Cannot reach the backend. Is it running on port 8000?')
+          if (e.name === 'AbortError') return
+          if (attempt < 1) {
+            setError('Server is busy running SWMM — retrying automatically…')
+            retryTimer = setTimeout(() => runSim(attempt + 1), 2000)
+          } else {
+            setError('Simulation timed out or failed on the server. Please wait a moment and click a preset or move a slider to retry.')
             setLoading(false)
           }
         })
-    }, 250)
+    }
+
+    let retryTimer = null
+    setError('')
+    const t = setTimeout(() => runSim(0), 250)
     return () => {
       clearTimeout(t)
+      if (retryTimer) clearTimeout(retryTimer)
       ctl.abort()
     }
   }, [mode, s, cleanDrain])
